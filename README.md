@@ -1,0 +1,44 @@
+# Equilibrio PDB Controller
+
+Firmware project for the **Equilibrio PDB Controller**, based on the **STM32L432KC**.
+
+This repository contains the embedded project configuration, peripheral setup, and sensor interface libraries used for the PDB controller board.
+
+## Getting Started
+
+Clone the repository:
+
+```bash 
+git clone https://github.com/KRGRS/Equilibrio_PDB_Controller.git
+``` 
+
+Open the project with the STM32Cube Extension in VSCode. (Alternatively MXCube should also work). 
+
+## Current Peripheral Configuration
+
+The project is currently set up for the following peripherals on the STM32L432KC:
+- System clock configuration
+- I2C
+- SPI
+- USB
+- Serial Wire debug
+- GPIOs
+
+## Included Sensor / Module Libraries
+
+The repository currently includes drivers or integration code for:
+- INA745BIRELR — Texas Instruments power monitor
+- TMP116NAIDRV — Texas Instruments temperature sensor
+- SX126x LoRa module
+
+## Build from console: 
+For setting the right preset we can do: 
+```bash 
+cmake --preset Debug
+```
+
+For building the project from console (if the vscode extension does not show a build option): 
+
+```bash
+cmake --build --preset Debug
+```
