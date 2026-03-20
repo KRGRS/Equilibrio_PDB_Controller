@@ -42,14 +42,36 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
 )
 
+# search for all the c-files in the Task and Sensor folders 
+file(GLOB_RECURSE USER_SOURCES
+    Sensors/**/*.c
+    Tasks/**/*.c
+)
+
+# seach for all the h-files in the task and sensor folders
+file(GLOB_RECURSE USER_HEADERS
+    Sensors/**/*.h 
+    Tasks/**/*.h 
+)
+
+# make h-files list to a list of folders that the include path works 
+set(USER_INCLUDE_DIRS "")
+foreach(header ${USER_HEADERS})
+    get_filename_component(dir ${header} DIRECTORY)
+    list(APPEND USER_INCLUDE_DIRS ${dir})
+endforeach()
+list(REMOVE_DUPLICATES USER_INCLUDE_DIRS)
+
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    ${USER_SOURCES}
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    ${USER_INCLUDE_DIRS}
 )
 
 # Add project symbols (macros)
