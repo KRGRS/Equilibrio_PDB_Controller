@@ -20,22 +20,27 @@
 #define TMP116_NAIDRV_LOW_LIM 0x03
 #define TMP116_NAIDRV_DEVICE_ID 0x0F
 
-// struct definitions 
+// user defines
+#define TMP116_I2C_TIMEOUT_MS 20U 
+#define TMP116_CONSTANT 0.0078125f
+
+// mask macros for flag checking 
+#define TMP116_HIGH_ALERT_BIT   (1U << 15)
+#define TMP116_LOW_ALERT_BIT    (1U << 14)
+#define TMP116_DATA_READY_BIT   (1U << 13)
 
 /**
  * @brief Configuration structure for TMP116 sensor
  */
 typedef struct {
-    uint8_t high_alert_flag; 
-    uint8_t low_alert_flag; 
-    uint8_t data_ready_flag; 
-    uint8_t eeprom_busy; 
     uint8_t conversion_mode; 
+    uint8_t conversion_cycle_bit; 
     uint8_t conversion_averaging_mode; 
     uint8_t thermal_alert; 
     uint8_t alert_polarity_bit; 
     uint8_t alert_select_bit;
-    uint8_t dev_addr;  
+    uint16_t high_limit; 
+    uint16_t low_limit; 
 } tmp116_naidrv_cfgr_t; 
 
 /**
@@ -47,7 +52,7 @@ typedef struct {
  * @retval 0 Success
  * @retval 1 Failure
  */
-uint8_t tmp116_naidrv_who_am_i(I2C_HandleTypeDef *i2c_handle, uint16_t *who_am_i); 
+uint8_t tmp116_naidrv_who_am_i(I2C_HandleTypeDef *i2c_handle, uint8_t dev_addr, uint16_t *who_am_i); 
 
 /**
  * @brief Configures the TMP116 sensor
@@ -58,7 +63,7 @@ uint8_t tmp116_naidrv_who_am_i(I2C_HandleTypeDef *i2c_handle, uint16_t *who_am_i
  * @retval 0 Success
  * @retval 1 Failure
  */
-uint8_t tmp116_naidrv_configure(I2C_HandleTypeDef *i2c_handle, tmp116_naidrv_cfgr_t *conf); 
+uint8_t tmp116_naidrv_configure(I2C_HandleTypeDef *i2c_handle, uint8_t dev_addr, tmp116_naidrv_cfgr_t *conf); 
 
 /**
  * @brief Reads the current temperature from the sensor
@@ -69,6 +74,16 @@ uint8_t tmp116_naidrv_configure(I2C_HandleTypeDef *i2c_handle, tmp116_naidrv_cfg
  * @retval 0 Success
  * @retval 1 Failure
  */
-uint8_t tmp116_naidrv_read_temp(I2C_HandleTypeDef *i2c_handle, float *temperature); 
+uint8_t tmp116_naidrv_read_temp(I2C_HandleTypeDef *i2c_handle, uint8_t dev_addr, float *temperature); 
+
+/**
+ * @brief Reads the config register for checking the error / data ready flags 
+ * 
+ * @param i2c_handle Pointer to I2C handle 
+ * @param dev_addr Device address 7-bit
+ * @param conf pointer to variable where config will be stored 
+ * @return uint8_t 
+ */
+uint8_t tmp116_naidrv_read_config(I2C_HandleTypeDef *i2c_handle, uint8_t dev_addr, uint16_t *conf); 
 
 #endif //TPM116_NAIDRV
