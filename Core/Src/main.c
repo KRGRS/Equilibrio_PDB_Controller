@@ -18,11 +18,12 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "cmsis_os.h"
+#include "FreeRTOS.h"
+#include "cmsis_os2.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "temp_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -32,7 +33,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define TEMP_TASK_NAME "TEMP_TASK"
+#define STACK_SIZE_SMALL 512U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -54,7 +56,8 @@ const osThreadAttr_t defaultTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* USER CODE BEGIN PV */
+/* USER CODE BEGIN PV */ 
+  osMutexId_t i2c_mutex; 
 
 /* USER CODE END PV */
 
@@ -83,7 +86,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+    uint8_t temp_sensor_addr[3] = {0x1, 0x2, 0x3}; // placeholder values 
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -116,6 +119,10 @@ int main(void)
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
+  i2c_mutex = osMutexNew(NULL);  
+  if(i2c_mutex == NULL){
+    Error_Handler(); 
+  }
   /* USER CODE END RTOS_MUTEX */
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
@@ -136,6 +143,20 @@ int main(void)
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
+  osThreadAttr_t temp_task_attr = {
+    .name = TEMP_TASK_NAME, 
+    .attr_bits = osThreadDetached, 
+    .cb_mem = NULL, 
+    .cb_size = 0, 
+    .stack_mem = 0, 
+    .stack_size = STACK_SIZE_SMALL, 
+    .priority = osPriorityLow, 
+    .tz_module = 0
+  }; 
+  osThreadId_t temp_task_handle = osThreadNew(temp_task_run, (void*) temp_sensor_addr, &temp_task_attr);
+  if(temp_task_handle == NULL){
+    Error_Handler(); 
+  } 
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */

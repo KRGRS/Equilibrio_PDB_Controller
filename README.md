@@ -42,3 +42,7 @@ For building the project from console (if the vscode extension does not show a b
 ```bash
 cmake --build --preset Debug
 ```
+
+# CMSIS FreeRTOS 
+
+Seems like the STM32 expects us to use the CMSIS API for the FreeRTOS stuff, to see the functions and arguments have a look at [CMSIS-RTOS2](https://arm-software.github.io/CMSIS_5/RTOS2/html/index.html) 
