@@ -75,7 +75,7 @@ uint8_t ina745birelr_config(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, cons
     return 0;
 }; 
 
-uint8_t ina745birelr_read_bus_voltage(I2C_HandleTypeDef *i2c, uint8_t *dev_addr, float *busvoltage){
+uint8_t ina745birelr_read_bus_voltage(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, float *busvoltage){
     
     uint16_t rx; 
 
@@ -88,7 +88,7 @@ uint8_t ina745birelr_read_bus_voltage(I2C_HandleTypeDef *i2c, uint8_t *dev_addr,
     return 0; 
 }; 
 
-uint8_t ina745birelr_read_current(I2C_HandleTypeDef *i2c, uint8_t *dev_addr, float *current){
+uint8_t ina745birelr_read_current(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, float *current){
 
     uint16_t rx; 
 
@@ -101,7 +101,7 @@ uint8_t ina745birelr_read_current(I2C_HandleTypeDef *i2c, uint8_t *dev_addr, flo
     return 0; 
 }; 
 
-uint8_t ina745birelr_read_power(I2C_HandleTypeDef *i2c, uint8_t *dev_addr, float *power){
+uint8_t ina745birelr_read_power(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, float *power){
 
     uint32_t rx; 
 
