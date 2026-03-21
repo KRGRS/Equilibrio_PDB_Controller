@@ -1,10 +1,12 @@
 #include "ina745birelr.h"
 #include "stm32l4xx_hal_i2c.h"
 #include "utils.h"
+#include "debug_log.h"
 
 uint8_t ina745birelr_who_am_i(I2C_HandleTypeDef *i2c, uint8_t dev_addr, uint16_t *who_am_i){
 
     if(i2c_read_reg16(i2c, dev_addr, INA745BIRELR_MANUFACTURER_ID, who_am_i) != 0){
+        LOG_ERROR("I2C call to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }; 
 
@@ -19,6 +21,7 @@ uint8_t ina745birelr_config(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, cons
     buffer |= (cfg->conf.convdly & 0xFF) << 6; 
 
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_CONFIG, buffer) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }; 
 
@@ -32,6 +35,7 @@ uint8_t ina745birelr_config(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, cons
     buffer |= (cfg->adc_conf.avg & 0x7); 
 
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_ADC_CONFIG, buffer) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
@@ -44,31 +48,38 @@ uint8_t ina745birelr_config(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, cons
     buffer |= (cfg->alert_conf.apol & 0x01) << 12;
 
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_DIAG_ALRT, buffer) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
     // configures the limits
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_COL, cfg->col) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
     
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_CUL, cfg->cul) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
     
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_BOVL, cfg->bovl & 0x7FFF) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
     
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_BUVL, cfg->buvl & 0x7FFF) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
     
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_TEMP_LIMIT, cfg->temp_limit & 0x07FF) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
     
     if(i2c_write_reg16(i2c, dev_addr, INA745BIRELR_PWR_LIMIT, cfg->pwr_limit) != 0){
+        LOG_ERROR("I2C write to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
@@ -80,6 +91,7 @@ uint8_t ina745birelr_read_bus_voltage(I2C_HandleTypeDef *i2c, const uint8_t dev_
     uint16_t rx; 
 
     if(i2c_read_reg16(i2c, dev_addr, INA745BIRELR_VBUS, &rx) != 0){
+        LOG_ERROR("I2C call to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
@@ -93,6 +105,7 @@ uint8_t ina745birelr_read_current(I2C_HandleTypeDef *i2c, const uint8_t dev_addr
     uint16_t rx; 
 
     if(i2c_read_reg16(i2c, dev_addr, INA745BIRELR_CURRENT, &rx) != 0){
+        LOG_ERROR("I2C call to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
@@ -106,6 +119,7 @@ uint8_t ina745birelr_read_power(I2C_HandleTypeDef *i2c, const uint8_t dev_addr, 
     uint32_t rx; 
 
     if(i2c_read_reg24(i2c, dev_addr, INA745BIRELR_VBUS, &rx) != 0){
+        LOG_ERROR("I2C call to Power Monitor 0x%02X failed", dev_addr);
         return 1; 
     }
 
