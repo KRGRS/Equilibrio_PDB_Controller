@@ -31,6 +31,10 @@ The repository currently includes drivers or integration code for:
 - TMP116NAIDRV — Texas Instruments temperature sensor
 - SX126x LoRa module
 
+## Intellisense resp. includes 
+
+Once you create a new file inside the folder open the CMakeLists.txt in the project root and do CTRL+S. CMake should automatically see the new files and generate the build files for them. After this the intellisense for the new files should work automatically. 
+
 ## Build from console: 
 For setting the right preset we can do: 
 ```bash 
