@@ -1,35 +1,58 @@
 #include "debug_log.h"
-#include "debug_log_cfg.h"
 #include "main.h"
 #include <stdio.h>
 #include <stdarg.h>
+#include <string.h>
 
-#if DEBUG_LOG_ENABLE 
+#if DEBUG_LOG_USE_USB_CDC
+#include "usbd_cdc_if.h"
+#endif
 
-extern PCD_HandleTypeDef hpcd_USB_FS;
+#if DEBUG_LOG_ENABLE
 
-void debug_log_write(const char *level, const char *fmt, ...){
-    va_list args; 
-    va_start(args, fmt); 
+void debug_log_write(const char *level, const char *fmt, ...)
+{
+    char buffer[DEBUG_LOG_BUFFER_SIZE];
+    int prefix_len;
+    int msg_len;
+    int total_len;
 
-    char buffer[DEBUG_LOG_BUFFER_SIZE]; 
-    int len = snprintf(buffer, sizeof(buffer), "[%s] ", level); 
-    if(len > 0 && len < sizeof(buffer)){
-        vsnprintf(&buffer[len], sizeof(buffer) - len, fmt, args); 
+    va_list args;
+    va_start(args, fmt);
+
+    prefix_len = snprintf(buffer, sizeof(buffer), "[%s] ", level);
+    if (prefix_len < 0 || prefix_len >= (int)sizeof(buffer)) {
+        va_end(args);
+        return;
     }
 
-    #if DEBUG_LOG_USE_USB_CDC
+    msg_len = vsnprintf(&buffer[prefix_len], sizeof(buffer) - prefix_len, fmt, args);
+    va_end(args);
 
-    #endif 
+    if (msg_len < 0) {
+        return;
+    }
 
-    #if DEBUG_LOG_USE_SWO
-        // TODO throughouly 
-        printf("Hello World!\r\n"); 
-    #endif 
+    total_len = prefix_len + msg_len;
 
+    if (total_len >= (int)sizeof(buffer)) {
+        total_len = sizeof(buffer) - 1;
+    }
 
+    if (total_len + 2 < (int)sizeof(buffer)) {
+        buffer[total_len++] = '\r';
+        buffer[total_len++] = '\n';
+        buffer[total_len] = '\0';
+    }
 
-    va_end(args); 
+#if DEBUG_LOG_USE_USB_CDC
+    (void)CDC_Transmit_FS((uint8_t *)buffer, (uint16_t)total_len);
+#endif
+
+#if DEBUG_LOG_USE_SWO
+    // TODO: Verify if this would work; otherwise change it; 
+    printf("%s", buffer);
+#endif
 }
 
-#endif // DEBUG_LOG_ENABLE 
+#endif // DEBUG_LOG_ENABLE
