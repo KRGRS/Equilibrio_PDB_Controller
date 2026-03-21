@@ -14,6 +14,11 @@
 
  #define NUM_OF_TEMP_SENSORS 3
 
+ typedef struct {
+    uint8_t id;
+    float temperature; 
+ } temp_queue_obj_t; 
+
  /**
   * @brief 
   * 

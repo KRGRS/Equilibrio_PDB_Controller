@@ -57,7 +57,8 @@ const osThreadAttr_t defaultTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* USER CODE BEGIN PV */ 
-  osMutexId_t i2c_mutex; 
+  osMutexId_t i2c_mutex;
+  osMessageQueueId_t temp_queue;  
 
 /* USER CODE END PV */
 
@@ -135,6 +136,10 @@ int main(void)
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
+  temp_queue = osMessageQueueNew(12, sizeof(temp_queue_obj_t), NULL); // standard attr
+  if(temp_queue == NULL){
+    Error_Handler(); 
+  } 
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */

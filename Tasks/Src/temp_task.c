@@ -6,7 +6,8 @@
 
 // extern variables 
 extern I2C_HandleTypeDef hi2c1;
-extern osMutexId_t i2c_mutex; 
+extern osMutexId_t i2c_mutex;
+extern osMessageQueueId_t temp_queue;  
 
 uint8_t temp_task_init(uint8_t* tmp_addr){
     // set the config to standart params 
@@ -26,7 +27,25 @@ uint8_t temp_task_init(uint8_t* tmp_addr){
         return 1; 
     }
 
+    uint16_t reg; 
     for(uint8_t i = 0; i < NUM_OF_TEMP_SENSORS; i++){
+
+        if(tmp116_naidrv_who_am_i(&hi2c1, tmp_addr[i], &reg) != 0){
+             // return handle if error 
+            if(osMutexRelease(i2c_mutex)!= osOK){
+                return 1; 
+            }
+            return 1; 
+        }
+
+        if(reg != 0x000){ // place holder value 
+             // LOG that I2C seems not to work: 
+             if(osMutexRelease(i2c_mutex)!= osOK){
+                return 1; 
+                }
+             return 1; 
+        }
+
         if(tmp116_naidrv_configure(&hi2c1, tmp_addr[i], &conf) != 0){
         
             // return handle if error 
@@ -37,9 +56,6 @@ uint8_t temp_task_init(uint8_t* tmp_addr){
             return 1; 
         }
     }
-
-    // here we could add some logging functionality 
-    // TODO 
 
     if(osMutexRelease(i2c_mutex)!= osOK){
         return 1; 
@@ -53,13 +69,58 @@ void temp_task_run(void* arg){
     uint8_t* tmp_addr = (uint8_t *) arg; 
 
     // init the temp task 
-    temp_task_init(tmp_addr); 
+    uint8_t ret = temp_task_init(tmp_addr);
 
+    if(ret != 0){
+        // if one temperature sensor fails at the moment 
+        // we just kill the task itself (could be made better); 
+        return; 
+    }
+
+    uint16_t reg;
+    float temp[3] = {0, 0, 0};
+    temp_queue_obj_t payload; 
     while(1){
 
+        if(osMutexAcquire(i2c_mutex, 100) != osOK){
+            osDelay(100); 
+            continue; 
+        }
 
+        for(uint8_t i = 0; i < NUM_OF_TEMP_SENSORS; i++){
+            
+            // get the flags  
+            ret = tmp116_naidrv_read_config(&hi2c1, tmp_addr[i], &reg);
+            
+            // case 1: data ready flag => read the data and put it into the queue; 
+            if(reg & TMP116_DATA_READY_BIT){
+                ret = tmp116_naidrv_read_temp(&hi2c1, tmp_addr[i], &temp[i]); 
+
+                if(ret != 0){
+                    // LOG ERROR 
+                    continue; 
+                }
+            }
+        }
+
+        if(osMutexRelease(i2c_mutex) != osOK){
+            //TODO: LOG ERROR 
+            osDelay(100); 
+            continue; 
+        }
+
+        // put the data into the queue; 
+        for(uint8_t i = 0; i < NUM_OF_TEMP_SENSORS; i++){
+
+            payload.id = tmp_addr[i]; 
+            payload.temperature = temp[i]; 
+
+            if(osMessageQueuePut(temp_queue, &payload, 0U, 100) != osOK){
+                // log error; 
+                continue; 
+            }
+        }; 
 
         osDelay(100); // wait for 100ms 
     }; 
-
 }; 
