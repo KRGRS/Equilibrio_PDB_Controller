@@ -1,28 +1,37 @@
 #include "lora_radio.h"
+#include "cmsis_os2.h"
+#include "debug_log.h"
+#include "sx127x.h"
 
 sx127x_status_codes_t sx127x_init(const lora_module_t *dev) {
 
+  if(dev == NULL || dev->hw == NULL || dev->cfg == NULL){
+    LOG_ERROR("Paramteres are NULL in Lora-Module initalization!"); 
+    return LORA_ERROR; 
+  }
+
   // 1) Reset the device
   sx127x_reset(dev->hw);
-  HAL_Delay(10);
 
   // 2) Check version
   uint8_t version;
   if (sx127x_readRegister(dev->hw, REG_VERSION, &version) != LORA_OK)
     return LORA_ERROR;
 
-  if (version != 0x12)
+  if (version != 0x12){
+    LOG_ERROR("SX127x: invalid chip version 0x%02X (expected 0x12)", version);
     return LORA_ERROR;
+  }
 
   // 1) Force FSK sleep (0x00)
-  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, 0x00) != LORA_OK)
+  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, NULL_REG) != LORA_OK)
     return LORA_ERROR;
-  HAL_Delay(10);
+  osDelay(10);
 
   // 2) Switch to Lora Sleep
-  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, 0x80) != LORA_OK)
+  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, LONG_RANGE_MODE_LORA_MODE) != LORA_OK)
     return LORA_ERROR;
-  HAL_Delay(10);
+  osDelay(10);
 
   // 3) Set frequency
   if (sx127x_setFrequency(dev->hw, dev->cfg->frequency) != LORA_OK)
@@ -65,6 +74,8 @@ sx127x_status_codes_t sx127x_init(const lora_module_t *dev) {
   if (sx127x_setMode(dev->hw, STDBY) != LORA_OK)
     return LORA_ERROR;
 
+  LOG_INFO("LoRa-Module set up!");
+
   return LORA_OK;
 }
 
@@ -77,26 +88,14 @@ bool sx127x_isTransmitting(const lora_module_t *dev) {
   // read the REG_OP_MODE Register
   uint8_t reg;
   if (sx127x_readRegister(dev->hw, REG_OP_MODE, &reg) != LORA_OK) {
+    LOG_ERROR("SPI read failed (REG_OP_MODE)"); 
     return false;
   }
 
   // check if it is in the TX Mode;
-  if ((reg & 0x7) == 0x03) {
+  if ((reg & LORA_MODE_MASK) == TRANSMIT) {
     return true;
   }
-
-  // if it is not we can clear the IRQ Flag TxDone;
-  /*if (sx127x_readRegister(dev, REG_IRQ_FLAGS, &reg) != LORA_OK) {
-    // if we can't read flags, assume not transmitting to allow recovery
-    // attempts
-    return false;
-  }
-
-  if (reg & (1 << 3)) {
-    // clear the TxDone flag (best-effort)
-    (void)sx127x_writeRegister(dev, REG_IRQ_FLAGS, (1 << 3));
-    return false;
-  }*/
 
   return false;
 }
@@ -104,32 +103,38 @@ bool sx127x_isTransmitting(const lora_module_t *dev) {
 sx127x_status_codes_t sx127x_beginPacket(const lora_module_t *dev) {
 
   if (sx127x_isTransmitting(dev)) {
+    LOG_INFO("LoRa-Module transmitting, can't begin a new packet!"); 
     return LORA_BUSY;
   }
 
   // set the mode to stdby (idle)
   if (sx127x_setMode(dev->hw, STDBY) != LORA_OK) {
+    LOG_ERROR("Can't set LoRa-Module to standby!"); 
     return LORA_BUSY;
   }
 
   // remove all old irq flags
   if (sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, 0xFF) != LORA_OK) {
+    LOG_ERROR("Clearance of LoRa-IRQ flags failed"); 
     return LORA_SPI_FAIL;
   }
 
   // set the FIFO ptr to the beginning of its storage
   uint8_t regValue = 0x00;
   if (sx127x_readRegister(dev->hw, REG_FIFO_TX_BASE_ADDR, &regValue) != LORA_OK) {
+    LOG_ERROR("Setting the Fifo TX base addr pointer failed!"); 
     return LORA_SPI_FAIL;
   }
 
   // set pointer value
   if (sx127x_writeRegister(dev->hw, REG_FIFO_ADDR_PTR, regValue) != LORA_OK) {
+    LOG_ERROR("Setting the Fifo addr ptr failed!"); 
     return LORA_SPI_FAIL;
   }
 
   // Reset the current Payload length
   if (sx127x_writeRegister(dev->hw, REG_PAYLOAD_LENGTH, 0x00) != LORA_OK) {
+    LOG_ERROR("Resetting the payload length failed!"); 
     return LORA_SPI_FAIL;
   }
 
@@ -137,34 +142,30 @@ sx127x_status_codes_t sx127x_beginPacket(const lora_module_t *dev) {
 }
 
 sx127x_status_codes_t sx127x_endPacket(const lora_module_t *dev) {
-  // maybe introduce an async flag (somethign with DI0 Mapping)
 
-  // if (sx127x_setMode(dev, TRANSMIT) != LORA_OK) {
-  //   return LORA_ERROR;
-  // }
-
-  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, 0x83) != LORA_OK) {
+  if (sx127x_writeRegister(dev->hw, REG_OP_MODE, LONG_RANGE_MODE_LORA_MODE | TRANSMIT) != LORA_OK) {
+    LOG_ERROR("SPI write to LoRa-Module failed!"); 
     return LORA_SPI_FAIL;
   }
 
   uint8_t op;
   sx127x_readRegister(dev->hw, REG_OP_MODE, &op);
-  //printf("OP after setMode(TX): 0x%02X\r\n", op);
 
   if (dev->cfg->regModemConfig1.implicitHeaderModeOn) {
     // implicit header mode on so we have to set the payload length...
     if (sx127x_writeRegister(dev->hw, REG_PAYLOAD_LENGTH,
                              dev->cfg->payloadLength) != LORA_OK) {
+      LOG_ERROR("Could not set the payload length!"); 
       return LORA_SPI_FAIL;
     }
   }
 
-  if (dev->cfg->async)
+  if (dev->cfg->async){
     return LORA_OK;
+  }
 
   // if not async we block here while waiting for the IRQ_Flag to clear
-  // avoid blocking forever: add a timeout (5000 ms)
-  uint32_t start = HAL_GetTick();
+  uint32_t start = osKernelGetTickCount();
   uint8_t reg = 0x00;
   while (1) {
 
@@ -172,28 +173,27 @@ sx127x_status_codes_t sx127x_endPacket(const lora_module_t *dev) {
     uint8_t irq = 0;
     sx127x_readRegister(dev->hw, REG_OP_MODE, &op);
     sx127x_readRegister(dev->hw, REG_IRQ_FLAGS, &irq);
-    // printf("During timeout: OP=0x%02X IRQ=0x%02X\n", op, irq);
-
+  
     if (sx127x_readRegister(dev->hw, REG_IRQ_FLAGS, &reg) != LORA_OK) {
       return LORA_SPI_FAIL;
     }
 
-    if (reg & (1 << 3)) {
+    if (reg & TX_DONE_MASK) {
       break; // TX done
     }
 
-    if ((HAL_GetTick() - start) > 5000) {
+    if ((osKernelGetTickCount() - start) > 5000) {
       // clear the TX Done flag!
       sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, 0xFF);
       sx127x_setMode(dev->hw, STDBY);
       return LORA_TIMEOUT;
     }
 
-    HAL_Delay(10);
+    osDelay(10);
   }
 
-  // clear the TX Done flag
-  if (sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, (1 << 3)) != LORA_OK)
+  // clear the TX Done flag 
+  if (sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, TX_DONE_MASK) != LORA_OK)
     return LORA_SPI_FAIL;
 
   if (sx127x_setMode(dev->hw, STDBY) != LORA_OK) {
@@ -269,7 +269,7 @@ sx127x_status_codes_t sx127x_receiveSingle(const lora_module_t *dev,
                                            uint32_t timeout, uint8_t *data,
                                            uint8_t *size) {
 
-  uint32_t elapsed = HAL_GetTick();
+  uint32_t elapsed = osKernelGetTickCount();
   uint8_t irq;
 
   while (1) {
@@ -284,7 +284,7 @@ sx127x_status_codes_t sx127x_receiveSingle(const lora_module_t *dev,
     if (irq & (1 << 6))
       break;
 
-    if ((HAL_GetTick() - elapsed) > timeout) {
+    if ((osKernelGetTickCount() - elapsed) > timeout) {
       return LORA_TIMEOUT;
     }
   }
@@ -360,7 +360,7 @@ sx127x_status_codes_t sx127x_parsePacket(const lora_module_t *dev, uint8_t *size
   }
 
   // clear the RX_Done flag
-  if (sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, (1 << 6)) != LORA_OK) {
+  if (sx127x_writeRegister(dev->hw, REG_IRQ_FLAGS, RXDONE_MASK) != LORA_OK) {
     return LORA_SPI_FAIL;
   }
 

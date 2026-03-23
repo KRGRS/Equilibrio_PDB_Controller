@@ -1,4 +1,5 @@
 #include "sx127x.h"
+#include "cmsis_os2.h"
 #include "stm32l4xx_hal.h"
 #include "stm32l4xx_hal_def.h"
 #include "stm32l4xx_hal_gpio.h"
@@ -13,7 +14,7 @@ sx127x_status_codes_t sx127x_readRegister(const sx127x_bus_t *dev,
   uint8_t rx[2] = {0};
 
   // Build read address (MSB = 0 for read) and a dummy byte to clock data out
-  tx[0] = addr & 0x7F;
+  tx[0] = addr & SPI_READ_MASK_8BIT;
   tx[1] = 0x00;
 
   // Assert CS
@@ -54,7 +55,7 @@ sx127x_status_codes_t sx127x_readRegisterBurst(const sx127x_bus_t *dev,
   uint8_t rxBuf[total];
 
   // prevent not initalized error
-  txBuf[0] = addr & 0x7F;
+  txBuf[0] = addr & SPI_READ_MASK_8BIT;
   for (size_t i = 1; i < total; ++i)
     txBuf[i] = 0x00;
 
@@ -88,7 +89,7 @@ sx127x_status_codes_t sx127x_writeRegister(const sx127x_bus_t *dev,
                                            const uint8_t value) {
   // build payload
   uint8_t tx[2];
-  tx[0] = addr | 0x80;
+  tx[0] = addr | SPI_WRITE_MASK_8BIT;
   tx[1] = value;
 
   // assert CS
@@ -117,7 +118,7 @@ sx127x_status_codes_t sx127x_writeRegisterBurst(const sx127x_bus_t *dev,
   // build up payload
   size_t total = size + 1;
   uint8_t txBuf[total];
-  txBuf[0] = addr | 0x80;
+  txBuf[0] = addr | SPI_WRITE_MASK_8BIT;
 
   // prevent no init error
   for (size_t i = 0; i < size; ++i)
@@ -145,9 +146,9 @@ sx127x_status_codes_t sx127x_writeRegisterBurst(const sx127x_bus_t *dev,
 
 void sx127x_reset(const sx127x_bus_t *dev) {
   HAL_GPIO_WritePin(dev->rstPort, dev->rstPin, GPIO_PIN_RESET);
-  HAL_Delay(SPI_RST_DELAY);
+  osDelay(SPI_RST_DELAY_MS); 
   HAL_GPIO_WritePin(dev->rstPort, dev->rstPin, GPIO_PIN_SET);
-  HAL_Delay(SPI_RST_DELAY);
+  osDelay(SPI_RST_DELAY_MS);
 }
 
 sx127x_status_codes_t sx127x_setOpMode_reg(const sx127x_bus_t *dev,
@@ -345,6 +346,7 @@ sx127x_status_codes_t sx127x_getPacketRSSI(const sx127x_bus_t *dev, int16_t *rss
   uint8_t raw;
 
   if (sx127x_readRegister(dev, REG_PKT_RSSI_VALUE, &raw) != LORA_OK) {
+    LOG_ERROR("Read of SPI packet failed (Packet RSSI)"); 
     return LORA_SPI_FAIL;
   }
 
@@ -357,8 +359,10 @@ sx127x_status_codes_t sx127x_getCurrentRSSI(const sx127x_bus_t *dev,
                                             int16_t *rssi) {
   uint8_t raw;
 
-  if (sx127x_readRegister(dev, REG_RSSI_VALUE, &raw) != LORA_OK)
+  if (sx127x_readRegister(dev, REG_RSSI_VALUE, &raw) != LORA_OK){
+    LOG_ERROR("Read of SPI packet failed (current RSSI)"); 
     return LORA_SPI_FAIL;
+  }
 
   *rssi = (int16_t)raw - 157;
 
@@ -368,8 +372,10 @@ sx127x_status_codes_t sx127x_getCurrentRSSI(const sx127x_bus_t *dev,
 sx127x_status_codes_t sx127x_getPacketSNR(const sx127x_bus_t *dev, float *snr) {
   uint8_t raw;
 
-  if (sx127x_readRegister(dev, REG_PKT_SNR_VALUE, &raw) != LORA_OK)
+  if (sx127x_readRegister(dev, REG_PKT_SNR_VALUE, &raw) != LORA_OK){
+    LOG_ERROR("Read of SPI packet failed (packet SNR)"); 
     return LORA_SPI_FAIL;
+  }; 
 
   int8_t snrRaw = (int8_t)raw;
 
@@ -382,18 +388,19 @@ sx127x_status_codes_t sx127x_who_am_i(const sx127x_bus_t *dev, bool reset) {
   // make a device reset
   if (reset) {
     sx127x_reset(dev);
-    printf("Device was reset!\n\r");
+    LOG_INFO("LoRa-Module was reset!"); 
   }
-  HAL_Delay(100);
 
   uint8_t data = 0;
   sx127x_status_codes_t ret = sx127x_readRegister(dev, REG_VERSION, &data);
 
   if (ret != LORA_OK) {
+    LOG_ERROR("SPI read failed (reg_version)"); 
     return LORA_ERROR;
   }
 
   if (data != 0x12) {
+    LOG_ERROR("Mismatch between register value and expected value"); 
     return LORA_ERROR;
   }
 
@@ -433,16 +440,16 @@ sx127x_status_codes_t sx127x_dumpRegisters(const sx127x_bus_t *dev) {
       {"REG_RSSI_VALUE", REG_RSSI_VALUE},
   };
 
-  LOG_INFO("--- SX127x Register Dump ---\r\n");
+  LOG_DEBUG("--- SX127x Register Dump ---\r\n");
   for (size_t i = 0; i < sizeof(regs) / sizeof(regs[0]); ++i) {
     if (sx127x_readRegister(dev, regs[i].reg, &v) != LORA_OK) {
       LOG_ERROR("%s (0x%02X): <SPI_FAIL>\r\n", regs[i].name, regs[i].reg);
       ret = LORA_SPI_FAIL;
       continue;
     }
-    LOG_INFO("%s (0x%02X): 0x%02X\r\n", regs[i].name, regs[i].reg, v);
+    LOG_DEBUG("%s (0x%02X): 0x%02X\r\n", regs[i].name, regs[i].reg, v);
   }
-  LOG_INFO("----------------------------\r\n");
+  LOG_DEBUG("----------------------------\r\n");
 
   return ret;
 }

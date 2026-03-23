@@ -14,6 +14,20 @@
  #include "stm32l4xx_hal.h"
  #include "sx127x.h"
 
+ // place for masking macros etc.
+ #define RXTIMEOUT_MASK (1U << 7)
+ #define RXDONE_MASK (1U << 6)
+ #define PAYLOAD_CRC_ERROR_MASK (1U << 5)
+ #define VALID_HEADER_MASK (1U << 4)
+ #define TX_DONE_MASK (1U << 3)
+ #define CAD_DONE_MASK (1U << 2)
+ #define FHSS_CHANGE_CHANNEL_MASK (1U << 1)
+ #define CAD_DETECTED_MASK (1U) 
+ #define LORA_MODE_MASK (0x07)
+
+ #define LONG_RANGE_MODE_LORA_MODE (0x80)
+ #define NULL_REG (0x00)
+
  typedef struct {
   sx127x_RegOpMode_t regOpMode;
   sx127x_RegPaConfig_t regPaConfig;

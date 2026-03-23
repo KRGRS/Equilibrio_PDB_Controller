@@ -69,8 +69,9 @@
 
 /* END OF REGISTERS */
 
-#define SPI_DELAY 100U
-#define SPI_RST_DELAY 50U
+#define SPI_READ_MASK_8BIT 0x7F
+#define SPI_WRITE_MASK_8BIT 0x80
+#define SPI_RST_DELAY_MS 50U
 
 typedef enum {
   SLEEP = 0,
