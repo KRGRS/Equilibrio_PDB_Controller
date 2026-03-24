@@ -1,4 +1,5 @@
 #include "utils.h"
+#include "stm32l4xx_hal.h"
 #include "stm32l4xx_hal_i2c.h"
 #include <stdint.h>
 #include "debug_log.h"

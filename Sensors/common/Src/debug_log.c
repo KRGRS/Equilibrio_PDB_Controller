@@ -1,5 +1,4 @@
 #include "debug_log.h"
-#include "main.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>

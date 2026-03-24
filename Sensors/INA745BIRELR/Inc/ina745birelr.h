@@ -11,9 +11,9 @@
  #ifndef INA745BIRELR_H
  #define INA745BIRELR_H
 
- #include "main.h"
+#include "stm32l4xx_hal.h"
 #include "stm32l4xx_hal_i2c.h"
- #include <stdint.h>
+#include <stdint.h>
 
  #define INA745BIRELR_CONFIG 0x00 // configuration
  #define INA745BIRELR_ADC_CONFIG 0x01 // ADC configuration

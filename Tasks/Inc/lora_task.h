@@ -11,6 +11,8 @@
  #ifndef LORA_TASK_H
  #define LORA_TASK_H 
 
+ #include <stdint.h>
+
  uint8_t init_lora_module(); 
 
  void lora_task_run(); 

@@ -10,8 +10,10 @@
 
 #ifndef TMP116_NAIDRV_H 
 #define TMP116_NAIDRV_H
-#include "main.h"
+
 #include <stdint.h>
+#include "stm32l4xx_hal.h"
+#include "stm32l4xx_hal_i2c.h"
 
 // Register definitions 
 #define TMP116_NAIDRV_TEMP 0x00

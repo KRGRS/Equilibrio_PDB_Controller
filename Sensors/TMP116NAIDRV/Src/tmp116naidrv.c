@@ -1,4 +1,5 @@
 #include "tmp116naidrv.h"
+#include "stm32l4xx_hal.h"
 #include "stm32l4xx_hal_def.h"
 #include "stm32l4xx_hal_i2c.h"
 #include <stdint.h>

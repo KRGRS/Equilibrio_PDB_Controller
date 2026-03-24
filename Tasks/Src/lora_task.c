@@ -5,7 +5,7 @@
 #include "debug_log.h"
 #include "cmsis_os2.h"
 #include "main.h"
-#include <cstdio>
+#include <string.h>
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -60,7 +60,7 @@ void lora_task_run(){
         return; 
     }
 
-    uin8_t buf[64]; 
+    uint8_t buf[64]; 
     uint8_t len = 0; 
 
     sx127x_status_t st = sx127x_radio_prepare_rx(&lora_dev.hw, SX127X_MODE_RXCONT); 

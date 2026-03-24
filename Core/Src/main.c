@@ -18,7 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "cmsis_os.h"
+#include "cmsis_os2.h"
 #include "usb_device.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -35,6 +35,8 @@
 /* USER CODE BEGIN PD */
 #define TEMP_TASK_NAME "TEMP_TASK"
 #define STACK_SIZE_SMALL 512U
+
+#define INA_TASK_NAME "INA_TASK"
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -85,6 +87,7 @@ int main(void)
 
   /* USER CODE BEGIN 1 */
     uint8_t temp_sensor_addr[3] = {0x1, 0x2, 0x3}; // placeholder values 
+    uint8_t ina_sensor_addr[2] = {0x01, 0x02}; 
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -158,6 +161,19 @@ int main(void)
   if(temp_task_handle == NULL){
     Error_Handler(); 
   } 
+
+  osThreadAttr_t ina_task_attr = {
+    .name = INA_TASK_NAME, 
+    .attr_bits = osThreadDetached, 
+    .cb_mem = NULL, 
+    .cb_size = 0, 
+    .stack_mem = 0, 
+    .stack_size = STACK_SIZE_SMALL, 
+    .priority = osPriorityBelowNormal, 
+    .tz_module = 0
+  }; 
+
+  //osThreadId_t ina_task_handle = osThreadNew(); 
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
