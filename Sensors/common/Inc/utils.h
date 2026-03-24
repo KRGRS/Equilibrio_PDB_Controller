@@ -12,12 +12,35 @@
  #define UTILS_H 
 
  #include "main.h"
+#include "stm32l4xx_hal_i2c.h"
 #include <stdint.h>
 
 #define BYTE_HI(x) ((uint8_t)(((x) >> 8) & 0xFF))
  #define BYTE_LO(x) ((uint8_t)((x) & 0xFF))
 
  #define I2C_16T_TIMEOUT 100U
+
+ /**
+  * @brief 
+  * 
+  * @param i2c 
+  * @param dev_addr 
+  * @param reg 
+  * @param value 
+  * @return uint8_t 
+  */
+ uint8_t i2c_write_reg8(I2C_HandleTypeDef * i2c, const uint8_t dev_addr, const uint8_t reg, const uint8_t value); 
+
+ /**
+  * @brief 
+  * 
+  * @param i2c 
+  * @param dev_addr 
+  * @param reg 
+  * @param value 
+  * @return uint8_t 
+  */
+ uint8_t i2c_read_reg8(I2C_HandleTypeDef* i2c, const uint8_t dev_addr, const uint8_t reg, uint8_t* value); 
 
  /**
   * @brief 
