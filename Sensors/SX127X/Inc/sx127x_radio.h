@@ -1,14 +1,20 @@
+/**
+ * @file sx127x_radio.h
+ * @author your name (you@domain.com)
+ * @brief 
+ * @version 0.1
+ * @date 2026-03-23
+ * 
+ * @copyright Copyright (c) 2026
+ * 
+ */
 #ifndef SX127X_RADIO_H
 #define SX127X_RADIO_H
 
-#include "sx127x_reg.h"
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
-
-#ifdef __cplusplus
-extern "C" {
-#endif
+#include "sx127x_hw.h"
 
 /* Mode enum mirrors register encodings [0..7] */
 typedef enum {
@@ -81,27 +87,32 @@ typedef struct {
 } sx127x_lna_t;
 
 /* High-level radio operations - semantic */
-
-sx127x_status_t sx127x_radio_init(sx127x_hal_t *hw);
-sx127x_status_t sx127x_radio_whoami(sx127x_hal_t *hw);
-sx127x_status_t sx127x_radio_set_mode(sx127x_hal_t *hw, sx127x_mode_t mode);
-sx127x_status_t sx127x_radio_set_frequency(sx127x_hal_t *hw, uint32_t freq_hz);
-sx127x_status_t sx127x_radio_set_pa(sx127x_hal_t *hw, const sx127x_pa_cfg_t *pa);
-sx127x_status_t sx127x_radio_set_ocp(sx127x_hal_t *hw, const sx127x_ocp_t *ocp);
-sx127x_status_t sx127x_radio_set_lna(sx127x_hal_t *hw, const sx127x_lna_t *lna);
-sx127x_status_t sx127x_radio_config_modem(sx127x_hal_t *hw, const sx127x_lora_modem_t *m);
-sx127x_status_t sx127x_radio_config_packet(sx127x_hal_t *hw, const sx127x_packet_cfg_t *p);
+sx127x_status_t sx127x_radio_init(sx127x_hw_t *hw);
+sx127x_status_t sx127x_radio_whoami(sx127x_hw_t *hw);
+sx127x_status_t sx127x_radio_set_mode(sx127x_hw_t *hw, sx127x_mode_t mode);
+sx127x_status_t sx127x_radio_set_frequency(sx127x_hw_t *hw, uint32_t freq_hz);
+sx127x_status_t sx127x_radio_set_pa(sx127x_hw_t *hw, const sx127x_pa_cfg_t *pa);
+sx127x_status_t sx127x_radio_set_ocp(sx127x_hw_t *hw, const sx127x_ocp_t *ocp);
+sx127x_status_t sx127x_radio_set_lna(sx127x_hw_t *hw, const sx127x_lna_t *lna);
+sx127x_status_t sx127x_radio_config_modem(sx127x_hw_t *hw, const sx127x_lora_modem_t *m);
+sx127x_status_t sx127x_radio_config_packet(sx127x_hw_t *hw, const sx127x_packet_cfg_t *p);
 
 /* FIFO and transmit/receive helpers */
-sx127x_status_t sx127x_radio_set_fifo_base(sx127x_hal_t *hw, uint8_t tx_base, uint8_t rx_base);
-sx127x_status_t sx127x_radio_begin_packet(sx127x_hal_t *hw);
-sx127x_status_t sx127x_radio_write_fifo(sx127x_hal_t *hw, const uint8_t *data, size_t len);
-sx127x_status_t sx127x_radio_end_packet(sx127x_hal_t *hw, bool async);
+sx127x_status_t sx127x_radio_set_fifo_base(sx127x_hw_t *hw, uint8_t tx_base, uint8_t rx_base);
+sx127x_status_t sx127x_radio_begin_packet(sx127x_hw_t *hw);
+sx127x_status_t sx127x_radio_write_fifo(sx127x_hw_t *hw, const uint8_t *data, size_t len);
+sx127x_status_t sx127x_radio_end_packet(sx127x_hw_t *hw, bool async);
 
-sx127x_status_t sx127x_radio_prepare_rx(sx127x_hal_t *hw, sx127x_mode_t rx_mode);
-sx127x_status_t sx127x_radio_receive_single(sx127x_hal_t *hw, uint32_t timeout_ms, uint8_t *out, uint8_t *out_len);
+sx127x_status_t sx127x_radio_prepare_rx(sx127x_hw_t *hw, sx127x_mode_t rx_mode);
+sx127x_status_t sx127x_radio_receive_single(sx127x_hw_t *hw, uint32_t timeout_ms, uint8_t *out, uint8_t *out_len);
 
 /* Utility */
-bool sx127x_radio_is_transmitting(sx127x_hal_t *hw);
+bool sx127x_radio_is_transmitting(sx127x_hw_t *hw);
+sx127x_status_t sx127x_dumpRegisters(sx127x_hw_t *dev); 
+
+sx127x_status_t sx127x_radio_receive_continuous(sx127x_hw_t *hw,
+                                                uint32_t timeout_ms,
+                                                uint8_t *out,
+                                                uint8_t *out_len); 
 
 #endif /* SX127X_RADIO_H */
