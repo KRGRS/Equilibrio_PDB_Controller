@@ -45,6 +45,11 @@ void debug_log_write(const char *level, const char *fmt, ...)
     }
 
 #if DEBUG_LOG_USE_USB_CDC
+    /*
+        Would be actually better here to store the thing into a queue/Ringbuffer and then 
+        have a dedicated usb tasks which just reads this buffer and transmits it via cdc; 
+        but this could also then be made later on. 
+    */
     (void)CDC_Transmit_FS((uint8_t *)buffer, (uint16_t)total_len);
 #endif
 

@@ -24,6 +24,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "temp_task.h"
+#include "ina_task.h"
+#include "lora_task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -59,6 +61,7 @@ const osThreadAttr_t defaultTask_attributes = {
 /* USER CODE BEGIN PV */
   osMutexId_t i2c_mutex;
   osMessageQueueId_t temp_queue;  
+  osMessageQueueId_t ina_queue; 
 
 /* USER CODE END PV */
 
@@ -139,6 +142,11 @@ int main(void)
   if(temp_queue == NULL){
     Error_Handler(); 
   } 
+
+  ina_queue = osMessageQueueNew(12, sizeof(ina_queue_obj_t), NULL); // standard attr
+  if(temp_queue == NULL){
+    Error_Handler(); 
+  }
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
@@ -156,7 +164,8 @@ int main(void)
     .stack_size = STACK_SIZE_SMALL, 
     .priority = osPriorityLow, 
     .tz_module = 0
-  }; 
+  };
+
   osThreadId_t temp_task_handle = osThreadNew(temp_task_run, (void*) temp_sensor_addr, &temp_task_attr);
   if(temp_task_handle == NULL){
     Error_Handler(); 
@@ -172,6 +181,12 @@ int main(void)
     .priority = osPriorityBelowNormal, 
     .tz_module = 0
   }; 
+
+  osThreadId_t ina_task_handle = osThreadNew(ina745birelr_task, (void*) ina_sensor_addr, &ina_task_attr); 
+  if(ina_task_handle == NULL){
+    Error_Handler(); 
+  }
+
 
   //osThreadId_t ina_task_handle = osThreadNew(); 
   /* USER CODE END RTOS_THREADS */
