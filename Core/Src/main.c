@@ -188,6 +188,34 @@ int main(void) {
         Error_Handler();
     }
 
+    osThreadAttr_t lora_task_attr = {.name = LORA_TASK_NAME,
+                                     .attr_bits = osThreadDetached,
+                                     .cb_mem = NULL,
+                                     .cb_size = 0,
+                                     .stack_mem = 0,
+                                     .stack_size = STACK_SIZE_SMALL,
+                                     .priority = osPriorityHigh,
+                                     .tz_module = 0};
+
+    osThreadId_t lora_task_handle = osThreadNew(lora_task_run, NULL, &lora_task_attr);
+    if (lora_task_handle == NULL) {
+        Error_Handler();
+    }
+
+    osThreadAttr_t usb_task_attr = {.name = LORA_TASK_NAME,
+                                    .attr_bits = osThreadDetached,
+                                    .cb_mem = NULL,
+                                    .cb_size = 0,
+                                    .stack_mem = 0,
+                                    .stack_size = STACK_SIZE_SMALL,
+                                    .priority = osPriorityAboveNormal,
+                                    .tz_module = 0};
+
+    osThreadId_t usb_task_handle = osThreadNew(usb_task_run, NULL, &lora_task_attr);
+    if (usb_task_handle == NULL) {
+        Error_Handler();
+    }
+
     // osThreadId_t ina_task_handle = osThreadNew();
     /* USER CODE END RTOS_THREADS */
 
