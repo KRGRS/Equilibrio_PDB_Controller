@@ -89,6 +89,12 @@ void Error_Handler(void);
 /* USER CODE BEGIN Private defines */
 #define EQUILIBRIO_PDB_FW "v1.0"
 #define EQUILIBRIO_PDB_NAME "PDB"
+
+#define TEMP_TASK_NAME "TEMP_TASK"
+#define STACK_SIZE_SMALL 512U
+
+#define INA_TASK_NAME "INA_TASK"
+#define LORA_TASK_NAME "LORA_TASK"
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

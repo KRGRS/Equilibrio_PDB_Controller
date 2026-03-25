@@ -12,6 +12,8 @@
  #ifndef TEMP_TASK_H
  #define TEMP_TASK_H 
 
+ #include <stdint.h>
+
  #define NUM_OF_TEMP_SENSORS 3
 
  typedef struct {

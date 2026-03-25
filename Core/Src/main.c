@@ -36,10 +36,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define TEMP_TASK_NAME "TEMP_TASK"
-#define STACK_SIZE_SMALL 512U
 
-#define INA_TASK_NAME "INA_TASK"
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
