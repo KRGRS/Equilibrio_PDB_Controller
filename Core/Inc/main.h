@@ -59,6 +59,7 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define SPI1_EXTI1_Pin GPIO_PIN_0
 #define SPI1_EXTI1_GPIO_Port GPIOA
+#define SPI1_EXTI1_EXTI_IRQn EXTI0_IRQn
 #define F3_MAIN_Pin GPIO_PIN_1
 #define F3_MAIN_GPIO_Port GPIOA
 #define EXP_NRST_Pin GPIO_PIN_2
@@ -71,20 +72,25 @@ void Error_Handler(void);
 #define F1_MAIN_GPIO_Port GPIOB
 #define SPI_EXTI2_Pin GPIO_PIN_1
 #define SPI_EXTI2_GPIO_Port GPIOB
+#define SPI_EXTI2_EXTI_IRQn EXTI1_IRQn
 #define EN_POWER_Pin GPIO_PIN_8
 #define EN_POWER_GPIO_Port GPIOA
 #define TMP_ALERT_Pin GPIO_PIN_15
 #define TMP_ALERT_GPIO_Port GPIOA
+#define TMP_ALERT_EXTI_IRQn EXTI15_10_IRQn
 #define V19_ALERT_Pin GPIO_PIN_3
 #define V19_ALERT_GPIO_Port GPIOB
+#define V19_ALERT_EXTI_IRQn EXTI3_IRQn
 #define V24_ALERT_Pin GPIO_PIN_4
 #define V24_ALERT_GPIO_Port GPIOB
+#define V24_ALERT_EXTI_IRQn EXTI4_IRQn
 #define EN_PRCHRG_MF_Pin GPIO_PIN_5
 #define EN_PRCHRG_MF_GPIO_Port GPIOB
 #define F2_MAIN_Pin GPIO_PIN_6
 #define F2_MAIN_GPIO_Port GPIOB
 #define F_PRCHRG_Pin GPIO_PIN_7
 #define F_PRCHRG_GPIO_Port GPIOB
+#define F_PRCHRG_EXTI_IRQn EXTI9_5_IRQn
 
 /* USER CODE BEGIN Private defines */
 #define EQUILIBRIO_PDB_FW "v1.0"
@@ -95,6 +101,17 @@ void Error_Handler(void);
 
 #define INA_TASK_NAME "INA_TASK"
 #define LORA_TASK_NAME "LORA_TASK"
+#define DEFAULT_TASK_NAME "DEFAULT_TASK"
+
+// Macros for the event flags 
+#define FLAG_PRECHARGE_REQUEST (1U << 0)
+#define FLAG_MOTOR_ENABLE (1U << 1)
+#define FLAG_DISCHARGE (1U << 2)
+#define FLAG_DEAD_MAN_SWITCH (1U << 3)
+#define FLAG_ESTOP (1U << 4)
+
+#define FLAG_COMBINED FLAG_PRECHARGE_REQUEST | FLAG_MOTOR_ENABLE | FLAG_DISCHARGE | FLAG_DEAD_MAN_SWICH | FLAG_ESTOP
+
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

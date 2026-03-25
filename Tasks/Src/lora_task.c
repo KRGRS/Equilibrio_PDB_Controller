@@ -8,11 +8,11 @@
 #include <string.h>
 
 extern SPI_HandleTypeDef hspi1;
+extern osEventFlagsId_t system_event_flags;
 
 static sx127x_dev_t lora_dev;
 
-uint8_t init_lora_module()
-{
+uint8_t init_lora_module() {
     // configure hardware interface
     memset(&lora_dev, 0, sizeof(lora_dev));
     lora_dev.hw.hspi = &hspi1;
@@ -44,8 +44,7 @@ uint8_t init_lora_module()
     lora_dev.async_tx = false;
 
     sx127x_status_t st = sx127x_dev_init(&lora_dev);
-    if (st != SX127X_OK)
-    {
+    if (st != SX127X_OK) {
         LOG_ERR("source=%s;reason=%s", LORA_TASK_NAME, "Failed init!");
         return 1;
     }
@@ -55,51 +54,49 @@ uint8_t init_lora_module()
     return 0;
 }
 
-void lora_task_run()
-{
+void lora_task_run() {
     LOG_TASK("started;name=%s", LORA_TASK_NAME);
 
-    if (init_lora_module() != 0)
-    {
+    if (init_lora_module() != 0) {
         LOG_ERR("source=%s;reason=%s", INA_TASK_NAME);
         return;
     }
 
     LOG_TASK("init_ok;name=%s", LORA_TASK_NAME);
 
-    uint8_t buf[64];
-    uint8_t len = 0;
-
     sx127x_status_t st = sx127x_radio_prepare_rx(&lora_dev.hw, SX127X_MODE_RXCONT);
-    if (st != SX127X_OK)
-    {
+    if (st != SX127X_OK) {
         LOG_ERR("source=%s;reason=%s;addr=%d", LORA_TASK_NAME, "failed_prepare_rx",
                 lora_dev.hw.nss_pin);
         return;
     }
 
-    while (1)
-    {
+    uint8_t buf[64];
+    uint8_t len = 0;
+    uint8_t missed_tries = 0;
+    while (1) {
         len = 0;
         st = sx127x_radio_receive_continuous(&lora_dev.hw, 1000, buf, &len);
 
-        if (st == SX127X_OK)
-        {
-            LOG_HR("LORA RX ok len=%u", len);
+        if (st == SX127X_OK) {
+            // LOG_HR("LORA RX ok len=%u", len);
 
-            if (len < sizeof(buf))
-            {
+            if (len < sizeof(buf)) {
                 buf[len] = '\0';
                 LOG_HR("LORA RX msg: %s", (char *)buf);
             }
-        }
-        else if (st == SX127X_ERR_TIMEOUT)
-        {
-            // TODO: Maybe introduce here a counter or something alike.
-            // After three failed receiving attempts we should definitly disable the energy.
-        }
-        else
-        {
+        } else if (st == SX127X_ERR_TIMEOUT) {
+
+            if (++missed_tries >= 3) {
+                if (osEventFlagsSet(system_event_flags, FLAG_DEAD_MAN_SWITCH | FLAG_ESTOP) == 0) {
+                    LOG_ERR("source=%s;reason=%d", LORA_TASK_NAME,
+                            "Could not set the Event Flags!");
+                }
+
+                missed_tries = 0;
+            }
+
+        } else {
             LOG_ERR("source=%s;reason=%d", LORA_TASK_NAME, st);
         }
     }
