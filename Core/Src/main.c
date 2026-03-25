@@ -426,6 +426,23 @@ static void MX_GPIO_Init(void) {
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+
+    if (GPIO_Pin == SPI1_EXTI1_Pin) {
+        // NOT USED at the moment
+    } else if (GPIO_Pin == SPI_EXTI2_Pin) {
+        // Not used at the moment
+    } else if (GPIO_Pin == V19_ALERT_Pin) {
+        // NOT USED at the moment
+        LOG_ERR("source=%s,reason=%s", "MAIN", "V19_ALERT");
+    } else if (GPIO_Pin == V24_ALERT_Pin) {
+        LOG_ERR("source=%s,reason=%s", "MAIN", "V24_ALERT");
+    } else if (GPIO_Pin == F_PRCHRG_Pin) {
+        LOG_ERR("source=%s,reason=%s", "MAIN", "F_PRCHRG");
+    } else if (GPIO_Pin == TMP_ALERT_Pin) {
+        LOG_ERR("source=%s,reason=%s", "MAIN", "TMP_ALERT_PIN");
+    };
+};
 
 /* USER CODE END 4 */
 

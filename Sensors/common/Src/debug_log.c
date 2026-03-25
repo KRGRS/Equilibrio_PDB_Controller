@@ -1,7 +1,11 @@
 #include "debug_log.h"
-#include <stdio.h>
+#include "cmsis_os2.h"
+#include "usb_task.h"
 #include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
+
+extern osMessageQueueId_t usb_queue;
 
 #if DEBUG_LOG_USE_USB_CDC
 #include "usbd_cdc_if.h"
@@ -9,8 +13,7 @@
 
 #if DEBUG_LOG_ENABLE
 
-void debug_log_write(const char *level, const char *fmt, ...)
-{
+void debug_log_write(const char *level, const char *fmt, ...) {
     char buffer[DEBUG_LOG_BUFFER_SIZE];
     int prefix_len;
     int msg_len;
@@ -44,19 +47,18 @@ void debug_log_write(const char *level, const char *fmt, ...)
         buffer[total_len] = '\0';
     }
 
-#if DEBUG_LOG_USE_USB_CDC
-    /*
-        Would be actually better here to store the thing into a queue/Ringbuffer and then 
-        have a dedicated usb tasks which just reads this buffer and transmits it via cdc; 
-        but this could also then be made later on. 
-    */
-    (void)CDC_Transmit_FS((uint8_t *)buffer, (uint16_t)total_len);
-#endif
+    usb_queue_obj_t payload;
 
-#if DEBUG_LOG_USE_SWO
-    // TODO: Verify if this would work; otherwise change it; 
-    printf("%s", buffer);
-#endif
+    if (total_len > MAX_BUFFER_SIZE) {
+        total_len = MAX_BUFFER_SIZE;
+    }
+
+    memcpy(payload.buffer, buffer, total_len);
+    payload.len = total_len;
+
+    if (osMessageQueuePut(usb_queue, &payload, 0, osWaitForever) != osOK) {
+        // TODO: Think about good error system...
+    }
 }
 
 #endif // DEBUG_LOG_ENABLE
