@@ -16,27 +16,33 @@
 void debug_log_write(const char *level, const char *fmt, ...);
 
 #if DEBUG_LOG_LEVEL >= DEBUG_LOG_LEVEL_ERROR
-#define LOG_ERROR(...) debug_log_write("ERROR", __VA_ARGS__)
+#define LOG_ERR(...) debug_log_write("ERR", __VA_ARGS__)
 #else
-#define LOG_ERROR(...) ((void)0)
+#define LOG_ERR(...) ((void)0)
 #endif
 
 #if DEBUG_LOG_LEVEL >= DEBUG_LOG_LEVEL_WARN
-#define LOG_WARN(...) debug_log_write("WARN", __VA_ARGS__)
+#define LOG_SYS(...) debug_log_write("SYS;", __VA_ARGS__)
+#define LOG_TASK(...) debug_log_write("TASK;", __VA_ARGS__)
+#define LOG_SENSOR(...) debug_log_write("SENSOR;", __VA_ARGS__)
 #else
-#define LOG_WARN(...) ((void)0)
+#define LOG_SYS(...) ((void)0)
+#define LOG_TASK(...) ((void)0)
+#define LOG_SENSOR(...) ((void)0)
 #endif
 
 #if DEBUG_LOG_LEVEL >= DEBUG_LOG_LEVEL_INFO
-#define LOG_INFO(...) debug_log_write("INFO", __VA_ARGS__)
+#define LOG_CFG(...) debug_log_write("CFG;", __VA_ARGS__)
+#define LOG_MEAS(...) debug_log_write("MEAS;", __VA_ARGS__)
 #else
-#define LOG_INFO(...) ((void)0)
+#define LOG_CFG(...) ((void)0)
+#define LOG_MEAS(...) ((void)0)
 #endif
 
 #if DEBUG_LOG_LEVEL >= DEBUG_LOG_LEVEL_DEBUG
-#define LOG_DEBUG(...) debug_log_write("DEBUG", __VA_ARGS__)
+#define LOG_HR(...) debug_log_write("LOG;msg=", __VA_ARGS__) // human readable logs
 #else
-#define LOG_DEBUG(...) ((void)0)
+#define LOG_HR(...) ((void)0)
 #endif
 
 #endif // DEBUG_LOG_H

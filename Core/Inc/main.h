@@ -87,7 +87,8 @@ void Error_Handler(void);
 #define F_PRCHRG_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
-
+#define EQUILIBRIO_PDB_FW "v1.0"
+#define EQUILIBRIO_PDB_NAME "PDB"
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

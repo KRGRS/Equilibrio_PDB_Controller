@@ -19,7 +19,7 @@ void debug_log_write(const char *level, const char *fmt, ...)
     va_list args;
     va_start(args, fmt);
 
-    prefix_len = snprintf(buffer, sizeof(buffer), "[%s] ", level);
+    prefix_len = snprintf(buffer, sizeof(buffer), "%s;", level);
     if (prefix_len < 0 || prefix_len >= (int)sizeof(buffer)) {
         va_end(args);
         return;

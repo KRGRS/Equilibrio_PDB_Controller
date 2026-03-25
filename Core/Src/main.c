@@ -23,6 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "debug_log.h"
 #include "temp_task.h"
 #include "ina_task.h"
 #include "lora_task.h"
@@ -432,6 +433,8 @@ void StartDefaultTask(void *argument)
   /* init code for USB_DEVICE */
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 5 */
+  LOG_SYS("boot;fw=%s;board=%s",EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME); 
+
   /* Infinite loop */
   for(;;)
   {
