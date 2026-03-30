@@ -7,18 +7,17 @@
 #include <string.h>
 
 extern osMutexId_t g_spi_mutex;
+extern SPI_HandleTypeDef g_spi_handle;
 
 static void _os_delay_ms(uint32_t ms) { osDelay(ms); };
 
-static uint32_t _os_get_tick_ms(void)
-{
+static uint32_t _os_get_tick_ms(void) {
     uint32_t ticks = osKernelGetTickCount();
     uint32_t freq = osKernelGetTickFreq();
     return (ticks * 1000U) / freq;
 }
 
-sx127x_status_t sx127x_hw_init(sx127x_hw_t *hw)
-{
+sx127x_status_t sx127x_hw_init(sx127x_hw_t *hw) {
 
     if (!hw)
         return SX127X_ERR_ARG;
@@ -32,8 +31,7 @@ sx127x_status_t sx127x_hw_init(sx127x_hw_t *hw)
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_hw_reset(sx127x_hw_t *hw)
-{
+sx127x_status_t sx127x_hw_reset(sx127x_hw_t *hw) {
 
     if (!hw)
         return SX127X_ERR_ARG;
@@ -44,30 +42,26 @@ sx127x_status_t sx127x_hw_reset(sx127x_hw_t *hw)
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_hw_assert_cs(sx127x_hw_t *hw)
-{
+sx127x_status_t sx127x_hw_assert_cs(sx127x_hw_t *hw) {
     if (!hw)
         return SX127X_ERR_ARG;
     HAL_GPIO_WritePin(hw->nss_port, hw->nss_pin, GPIO_PIN_RESET);
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_hw_deassert_cs(sx127x_hw_t *hw)
-{
+sx127x_status_t sx127x_hw_deassert_cs(sx127x_hw_t *hw) {
     if (!hw)
         return SX127X_ERR_ARG;
     HAL_GPIO_WritePin(hw->nss_port, hw->nss_pin, GPIO_PIN_SET);
     return SX127X_OK;
 }
 
-void sx127x_hw_delay_ms(sx127x_hw_t *hw, uint32_t ms)
-{
+void sx127x_hw_delay_ms(sx127x_hw_t *hw, uint32_t ms) {
     if (hw && hw->delay_ms)
         hw->delay_ms(ms);
 }
 
-sx127x_status_t sx127x_spi_transfer(sx127x_hw_t *hw, const uint8_t *tx, uint8_t *rx, size_t len)
-{
+sx127x_status_t sx127x_spi_transfer(sx127x_hw_t *hw, const uint8_t *tx, uint8_t *rx, size_t len) {
     if (!hw || !hw->hspi || (!tx && !rx) || len == 0)
         return SX127X_ERR_ARG;
 
@@ -84,16 +78,14 @@ sx127x_status_t sx127x_spi_transfer(sx127x_hw_t *hw, const uint8_t *tx, uint8_t 
     if (g_spi_mutex)
         osMutexRelease(g_spi_mutex);
 
-    if (st != HAL_OK)
-    {
+    if (st != HAL_OK) {
         return SX127X_ERR_SPI;
     }
 
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_reg_read(sx127x_hw_t *hw, uint8_t addr, uint8_t *out)
-{
+sx127x_status_t sx127x_reg_read(sx127x_hw_t *hw, uint8_t addr, uint8_t *out) {
     if (!hw || !out)
         return SX127X_ERR_ARG;
 
@@ -103,8 +95,7 @@ sx127x_status_t sx127x_reg_read(sx127x_hw_t *hw, uint8_t addr, uint8_t *out)
     tx[0] = addr & SPI_READ_MASK;
     tx[1] = 0x00;
 
-    if (sx127x_spi_transfer(hw, tx, rx, len) != SX127X_OK)
-    {
+    if (sx127x_spi_transfer(hw, tx, rx, len) != SX127X_OK) {
         return SX127X_ERR_SPI;
     }
 
@@ -113,8 +104,7 @@ sx127x_status_t sx127x_reg_read(sx127x_hw_t *hw, uint8_t addr, uint8_t *out)
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_reg_write(sx127x_hw_t *hw, uint8_t addr, uint8_t val)
-{
+sx127x_status_t sx127x_reg_write(sx127x_hw_t *hw, uint8_t addr, uint8_t val) {
     if (!hw)
         return SX127X_ERR_ARG;
 
@@ -124,16 +114,14 @@ sx127x_status_t sx127x_reg_write(sx127x_hw_t *hw, uint8_t addr, uint8_t val)
     tx[0] = addr | SPI_WRITE_MASK;
     tx[1] = val;
 
-    if (sx127x_spi_transfer(hw, tx, rx, len) != SX127X_OK)
-    {
+    if (sx127x_spi_transfer(hw, tx, rx, len) != SX127X_OK) {
         return SX127X_ERR_SPI;
     }
 
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_reg_read_burst(sx127x_hw_t *hw, uint8_t addr, uint8_t *buf, size_t len)
-{
+sx127x_status_t sx127x_reg_read_burst(sx127x_hw_t *hw, uint8_t addr, uint8_t *buf, size_t len) {
     if (!hw || (!buf && len))
         return SX127X_ERR_ARG;
     if (len == 0)
@@ -147,13 +135,11 @@ sx127x_status_t sx127x_reg_read_burst(sx127x_hw_t *hw, uint8_t addr, uint8_t *bu
     for (size_t i = 1; i < total; ++i)
         tx[i] = 0x00;
 
-    if (sx127x_spi_transfer(hw, tx, rx, total) != SX127X_OK)
-    {
+    if (sx127x_spi_transfer(hw, tx, rx, total) != SX127X_OK) {
         return SX127X_ERR_SPI;
     }
 
-    for (size_t i = 0; i < len; ++i)
-    {
+    for (size_t i = 0; i < len; ++i) {
         buf[i] = rx[i + 1];
     }
 
@@ -161,8 +147,7 @@ sx127x_status_t sx127x_reg_read_burst(sx127x_hw_t *hw, uint8_t addr, uint8_t *bu
 }
 
 sx127x_status_t sx127x_reg_write_burst(sx127x_hw_t *hw, uint8_t addr, const uint8_t *buf,
-                                       size_t len)
-{
+                                       size_t len) {
     if (!hw || (!buf && len))
         return SX127X_ERR_ARG;
     if (len == 0)
@@ -173,21 +158,18 @@ sx127x_status_t sx127x_reg_write_burst(sx127x_hw_t *hw, uint8_t addr, const uint
     uint8_t rx[total];
 
     tx[0] = addr | SPI_WRITE_MASK;
-    for (size_t i = 0; i < len; ++i)
-    {
+    for (size_t i = 0; i < len; ++i) {
         tx[i + 1] = buf[i];
     }
 
-    if (sx127x_spi_transfer(hw, tx, rx, total) != SX127X_OK)
-    {
+    if (sx127x_spi_transfer(hw, tx, rx, total) != SX127X_OK) {
         return SX127X_ERR_SPI;
     }
 
     return SX127X_OK;
 }
 
-sx127x_status_t sx127x_reg_update_bits(sx127x_hw_t *hw, uint8_t addr, uint8_t mask, uint8_t value)
-{
+sx127x_status_t sx127x_reg_update_bits(sx127x_hw_t *hw, uint8_t addr, uint8_t mask, uint8_t value) {
     if (!hw)
         return SX127X_ERR_ARG;
     uint8_t v;

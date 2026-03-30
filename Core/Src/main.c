@@ -64,6 +64,7 @@ const osThreadAttr_t defaultTask_attributes = {
 
 /* USER CODE BEGIN PV */
 osMutexId_t i2c_mutex;
+osMutexId_t g_spi_mutex;
 osMessageQueueId_t temp_queue;
 osMessageQueueId_t ina_queue;
 osEventFlagsId_t system_event_flags;
@@ -129,6 +130,10 @@ int main(void) {
     /* USER CODE BEGIN RTOS_MUTEX */
     i2c_mutex = osMutexNew(NULL);
     if (i2c_mutex == NULL) {
+        Error_Handler();
+    }
+    g_spi_mutex = osMutexNew(NULL);
+    if (g_spi_mutex == NULL) {
         Error_Handler();
     }
     /* USER CODE END RTOS_MUTEX */

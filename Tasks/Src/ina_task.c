@@ -11,8 +11,7 @@ extern I2C_HandleTypeDef hi2c1;
 extern osMutexId_t i2c_mutex;
 extern osMessageQueueId_t ina_queue;
 
-uint8_t ina745birelr_init(uint8_t *temp_addr)
-{
+uint8_t ina745birelr_init(uint8_t *temp_addr) {
 
     ina745birelr_cfg_t cfg;
 
@@ -43,23 +42,19 @@ uint8_t ina745birelr_init(uint8_t *temp_addr)
     cfg.pwr_limit = 0x00;  // TODO
 
     // wait forever since the config must happen!
-    if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK)
-    {
+    if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK) {
         LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex Acquisiton failed!");
         return 1;
     }
 
-    for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++)
-    {
+    for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++) {
 
         uint16_t who_am_i;
-        if (ina745birelr_who_am_i(&hi2c1, temp_addr[i], &who_am_i) != 0)
-        {
+        if (ina745birelr_who_am_i(&hi2c1, temp_addr[i], &who_am_i) != 0) {
             LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME, "Version check failed!",
                     temp_addr);
 
-            if (osMutexRelease(i2c_mutex) != osOK)
-            {
+            if (osMutexRelease(i2c_mutex) != osOK) {
                 LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex release failed!");
                 return 1;
             }
@@ -67,12 +62,10 @@ uint8_t ina745birelr_init(uint8_t *temp_addr)
             return 1;
         }
 
-        if (ina745birelr_config(&hi2c1, temp_addr[i], &cfg) != 0)
-        {
+        if (ina745birelr_config(&hi2c1, temp_addr[i], &cfg) != 0) {
             LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME, "Config failed!", temp_addr);
 
-            if (osMutexRelease(i2c_mutex) != osOK)
-            {
+            if (osMutexRelease(i2c_mutex) != osOK) {
                 LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex release failed!");
                 return 1;
             }
@@ -83,8 +76,7 @@ uint8_t ina745birelr_init(uint8_t *temp_addr)
         // TODO implement the sensor dump for the log;
     }
 
-    if (osMutexRelease(i2c_mutex) != osOK)
-    {
+    if (osMutexRelease(i2c_mutex) != osOK) {
         LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex release failed!");
         return 1;
     }
@@ -92,16 +84,14 @@ uint8_t ina745birelr_init(uint8_t *temp_addr)
     return 0;
 };
 
-void ina745birelr_task(void *arg)
-{
+void ina745birelr_task(void *arg) {
 
     LOG_TASK("started;name=%s", INA_TASK_NAME);
 
     uint8_t *tmp_addr = (uint8_t *)arg;
     uint8_t ret = ina745birelr_init(tmp_addr);
 
-    if (ret != 0)
-    {
+    if (ret != 0) {
         LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Init failed!");
         return;
     }
@@ -112,44 +102,36 @@ void ina745birelr_task(void *arg)
     float busvoltage[NUM_OF_INA745BIRELR_SENSORS], current[NUM_OF_INA745BIRELR_SENSORS],
         power[NUM_OF_INA745BIRELR_SENSORS];
     ina_queue_obj_t payload;
-    while (1)
-    {
+    while (1) {
 
-        if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK)
-        {
+        if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK) {
             LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex Acquisiton failed!");
             return;
         }
 
-        for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++)
-        {
+        for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++) {
 
             // read the flags to see if conversion finished
-            if (i2c_read_reg16(&hi2c1, tmp_addr[i], INA745BIRELR_DIAG_ALRT, &flags) != 0)
-            {
+            if (i2c_read_reg16(&hi2c1, tmp_addr[i], INA745BIRELR_DIAG_ALRT, &flags) != 0) {
                 LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME, "diag_alert read failed!",
                         tmp_addr[i]);
                 continue;
             }
 
             // check if the cnvrf flag is active
-            if (flags & 0x1)
-            {
+            if (flags & 0x1) {
                 // read measurements
-                if (ina745birelr_read_bus_voltage(&hi2c1, tmp_addr[i], busvoltage) != 0)
-                {
+                if (ina745birelr_read_bus_voltage(&hi2c1, tmp_addr[i], busvoltage) != 0) {
                     LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME,
                             "Voltage Bus reading failed!", tmp_addr[i]);
                 }
 
-                if (ina745birelr_read_current(&hi2c1, tmp_addr[i], current) != 0)
-                {
+                if (ina745birelr_read_current(&hi2c1, tmp_addr[i], current) != 0) {
                     LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME,
                             "Current reading failed!", tmp_addr[i]);
                 }
 
-                if (ina745birelr_read_power(&hi2c1, tmp_addr[i], power) != 0)
-                {
+                if (ina745birelr_read_power(&hi2c1, tmp_addr[i], power) != 0) {
                     LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME,
                             "Power reading failed!", tmp_addr[i]);
                 }
@@ -157,14 +139,12 @@ void ina745birelr_task(void *arg)
         }
 
         // Release mutex
-        if (osMutexRelease(i2c_mutex) != osOK)
-        {
+        if (osMutexRelease(i2c_mutex) != osOK) {
             LOG_ERR("source=%s;reason=%s", INA_TASK_NAME, "Mutex release failed!");
             return;
         }
 
-        for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++)
-        {
+        for (uint8_t i = 0; i < NUM_OF_INA745BIRELR_SENSORS; i++) {
             // pack message
             payload.busvoltage = busvoltage[i];
             payload.current = current[i];
@@ -172,8 +152,7 @@ void ina745birelr_task(void *arg)
             payload.power = power[i];
 
             // put into queue;
-            if (osMessageQueuePut(ina_queue, &payload, 0U, 100) != osOK)
-            {
+            if (osMessageQueuePut(ina_queue, &payload, 0U, 100) != osOK) {
                 LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME,
                         "Failed to put something into the queue!", tmp_addr[i]);
                 continue;
