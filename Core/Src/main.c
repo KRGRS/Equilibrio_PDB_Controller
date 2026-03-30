@@ -95,8 +95,8 @@ void StartDefaultTask(void *argument);
 int main(void) {
 
     /* USER CODE BEGIN 1 */
-    uint8_t temp_sensor_addr[3] = {0x1, 0x2, 0x3}; // placeholder values
-    uint8_t ina_sensor_addr[2] = {0x01, 0x02};
+    uint8_t temp_sensor_addr[3] = {0b10010000, 0b10010010, 0b10010100}; // placeholder values
+    uint8_t ina_sensor_addr[2] = {0b10000101, 0b10000001};
     /* USER CODE END 1 */
 
     /* MCU Configuration--------------------------------------------------------*/
