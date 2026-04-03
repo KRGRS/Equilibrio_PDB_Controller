@@ -48,7 +48,24 @@ void debug_log_write(const char *level, const char *fmt, ...) {
     }
 
     usb_queue_obj_t payload;
+    /* Prefer SWO/ITM output when enabled (works over STLink SWD connection).
+       If not enabled, fall back to USB CDC queue as before. */
 
+#if DEBUG_LOG_USE_SWO
+#include "core_cm4.h"
+    if (total_len > 0) {
+        for (int i = 0; i < total_len; ++i) {
+            ITM_SendChar((int)buffer[i]);
+        }
+    }
+#elif DEBUG_LOG_USE_SEMIHOST
+    /* Use standard IO (printf) which can be captured by the debugger
+       when semihosting is enabled in the probe/IDE. This requires no
+       additional target pins (works over the SWD debug connection). */
+    /* Ensure the buffer is null-terminated for printf */
+    buffer[total_len] = '\0';
+    printf("%s", buffer);
+#elif DEBUG_LOG_USE_USB_CDC
     if (total_len > MAX_BUFFER_SIZE) {
         total_len = MAX_BUFFER_SIZE;
     }
@@ -59,6 +76,9 @@ void debug_log_write(const char *level, const char *fmt, ...) {
     if (osMessageQueuePut(usb_queue, &payload, 0, osWaitForever) != osOK) {
         // TODO: Think about good error system...
     }
+#else
+    /* No transport enabled: drop the log. */
+#endif
 }
 
 #endif // DEBUG_LOG_ENABLE

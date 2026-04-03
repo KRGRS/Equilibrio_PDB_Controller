@@ -46,12 +46,17 @@ void usb_task_run(void *argument) {
         // TX
         if (osMessageQueueGet(usb_queue, (void *)&payload, NULL, 0) == osOK) {
             if (CDC_Transmit_FS((uint8_t *)payload.buffer, payload.len) != USBD_OK) {
+                // TODO: What do we do if USB-Fails? (bzw. UART in the next gen)
                 // LOG_ERR("source=%s;reason=%s", USB_TASK_NAME, "cdc_transmit_failed");
             }
         }
 
         // RX
         if (osMessageQueueGet(usb_rx_queue, &rx_payload, NULL, 0) == osOK) {
+
+            // TODO: we could improve this here, to make the system runtime configurable here; not
+            // necessary in my opinion
+
             // typical structure here:
             // CMD;power;action=pchg_on/off\n
             // CMD;power;action=main_on/off\n
@@ -99,6 +104,7 @@ void usb_task_run(void *argument) {
             }
         }
 
+        // TODO: Scheduling
         osDelay(1);
     };
 };

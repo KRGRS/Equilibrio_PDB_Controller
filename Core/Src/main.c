@@ -95,6 +95,7 @@ void StartDefaultTask(void *argument);
 int main(void) {
 
     /* USER CODE BEGIN 1 */
+    // TODO: Validate the addresses with the datasheet;
     uint8_t temp_sensor_addr[3] = {0b10010000, 0b10010010, 0b10010100}; // placeholder values
     uint8_t ina_sensor_addr[2] = {0b10000101, 0b10000001};
     /* USER CODE END 1 */
@@ -163,6 +164,8 @@ int main(void) {
     defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
     /* USER CODE BEGIN RTOS_THREADS */
+    // TODO: Validate all scheduling periods and priorities from the TASK
+    // TODO: Configure RTOS (time-splitting, priorityInversion, etc. pp. (but in the RTSO config))
     osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
                                      .attr_bits = osThreadDetached,
                                      .cb_mem = NULL,
@@ -461,6 +464,11 @@ static void MX_GPIO_Init(void) {
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 
+    /*
+        TODO: Something has to happen here; either some processing has to happen or some flags need
+       to be set; An Action has to happend; proper logging; exceptions are not implemented at all.
+    */
+
     if (GPIO_Pin == SPI1_EXTI1_Pin) {
         // NOT USED at the moment
     } else if (GPIO_Pin == SPI_EXTI2_Pin) {
@@ -543,6 +551,7 @@ void StartDefaultTask(void *argument) {
             LOG_HR("Power manager entered idle/off state");
         }
 
+        // TODO: Scheduling right? which priority is this task how fast should it run.
         osDelay(10);
     }
     /* USER CODE END 5 */

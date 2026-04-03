@@ -6,6 +6,9 @@
 #include <stdint.h>
 
 // extern variables
+/*TODO: For all tasks: This extern approach is simplistic and easily testable but not really pretty
+we could consider to actually use the RTOS task arguments for passing those things down,
+which would make this actually more pretty and less reliable on global variables */
 extern I2C_HandleTypeDef hi2c1;
 extern osMutexId_t i2c_mutex;
 extern osMessageQueueId_t temp_queue;
@@ -86,6 +89,8 @@ void temp_task_run(void *arg) {
     // init the temp task
     uint8_t ret = temp_task_init(tmp_addr);
 
+    // TODO: How can we do it that if one of the sensor fails, the task does not automatically
+    // destroy itself; such to get measurements out of the other sensor (if one fails)
     if (ret != 0) {
         // if one temperature sensor fails at the moment
         // we just kill the task itself (could be made better);
@@ -135,6 +140,7 @@ void temp_task_run(void *arg) {
             payload.id = tmp_addr[i];
             payload.temperature = temp[i];
 
+            // TODO: Same as INA -> what do to with the queue;
             if (osMessageQueuePut(temp_queue, &payload, 0U, 100) != osOK) {
                 LOG_ERR("source=%s;reason=%s;addr=0x%02X", TEMP_TASK_NAME,
                         "Failed to insert queue!", tmp_addr[i]);
@@ -142,6 +148,7 @@ void temp_task_run(void *arg) {
             }
         };
 
+        // TODO: Scheduling
         osDelay(100); // wait for 100ms
     };
 };

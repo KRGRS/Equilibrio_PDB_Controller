@@ -16,7 +16,7 @@ uint8_t init_lora_module() {
     // configure hardware interface
     memset(&lora_dev, 0, sizeof(lora_dev));
     lora_dev.hw.hspi = &hspi1;
-    lora_dev.hw.nss_port = 0; // TODO with the complicated approach of the MCP
+    lora_dev.hw.nss_port = 0; // TODO adjust with the new Layout
     lora_dev.hw.nss_pin = 0;
     lora_dev.hw.rst_port = 0;
     lora_dev.hw.rst_pin = 0;

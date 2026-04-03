@@ -50,3 +50,7 @@ cmake --build --preset Debug
 # CMSIS FreeRTOS 
 
 Seems like the STM32 expects us to use the CMSIS API for the FreeRTOS stuff, to see the functions and arguments have a look at [CMSIS-RTOS2](https://arm-software.github.io/CMSIS_5/RTOS2/html/index.html) 
+
+# TODOs
+
+Overall in the project are now TODOs where I see some potential to adjust fix some things. To see them cleanly in a tree view install: https://marketplace.visualstudio.com/items?itemName=Gruntfuggly.todo-tree. Then you can select it in the bar on the left hand side and see all todos. 

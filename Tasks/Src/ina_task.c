@@ -32,14 +32,15 @@ uint8_t ina745birelr_init(uint8_t *temp_addr) {
     cfg.alert_conf.slowalert = 0x1; // ALERT values on averaged values
     cfg.alert_conf.apol = 0x00;     // active-low, open-drain
 
-    cfg.col = 0x00; // TODO
-    cfg.cul = 0x00; // TODO
+    // TODO: Configure Sensor as we want it.
+    cfg.col = 0x00;
+    cfg.cul = 0x00;
 
-    cfg.bovl = 0x00; // TODO
-    cfg.buvl = 0x00; // TODO
+    cfg.bovl = 0x00;
+    cfg.buvl = 0x00;
 
-    cfg.temp_limit = 0x00; // TODO
-    cfg.pwr_limit = 0x00;  // TODO
+    cfg.temp_limit = 0x00;
+    cfg.pwr_limit = 0x00;
 
     // wait forever since the config must happen!
     if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK) {
@@ -159,6 +160,7 @@ void ina745birelr_task(void *arg) {
             };
         }
 
+        // TODO: validate periodicity etc.
         osDelay(100); // wait 100ms
     }
 };
