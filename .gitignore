@@ -1,0 +1,38 @@
+build
+mx.scratch
+!.settings
+
+# IDE settings
+.vscode/
+.settings/
+
+# Build artifacts
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+compile_commands.json
+
+# Temporary / backup files
+*.tmp
+*.bak
+*.swp
+*~
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Optional caches
+.cache/
+
+# STM32 IDE artifacts (optional)
+*.launch
+*.project
+*.cproject
+
+# Python (optional)
+__pycache__/
+*.pyc
