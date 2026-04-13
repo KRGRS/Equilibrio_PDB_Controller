@@ -25,9 +25,11 @@
 #include "debug_log.h"
 #include "ina_task.h"
 #include "lora_task.h"
+#include "stm32f4xx_hal_def.h"
 #include "temp_task.h"
 #include "usb_task.h"
 #include <stdbool.h>
+#include "core_cm4.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -164,7 +166,7 @@ int main(void)
   /* USER CODE BEGIN RTOS_THREADS */
       // TODO: Validate all scheduling periods and priorities from the TASK
     // TODO: Configure RTOS (time-splitting, priorityInversion, etc. pp. (but in the RTSO config))
-   osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
+   /*osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
                                      .attr_bits = osThreadDetached,
                                      .cb_mem = NULL,
                                      .cb_size = 0,
@@ -206,7 +208,7 @@ int main(void)
     osThreadId_t lora_task_handle = osThreadNew(lora_task_run, NULL, &lora_task_attr);
     if (lora_task_handle == NULL) {
         Error_Handler();
-    }
+    }*/
 
     /*osThreadAttr_t usb_task_attr = {.name = LORA_TASK_NAME,
                                     .attr_bits = osThreadDetached,
@@ -470,6 +472,26 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+static inline void ITM_SendChar_Blocking(uint8_t ch)
+{
+    if ((CoreDebug->DEMCR & CoreDebug_DEMCR_TRCENA_Msk) == 0) {
+        return;
+    }
+
+    while (ITM->PORT[0].u32 == 0) {
+    }
+
+    ITM->PORT[0].u8 = ch;
+}
+
+static void SWO_Print(const char *s)
+{
+    while (*s) {
+        ITM_SendChar_Blocking((uint8_t)*s++);
+    }
+}
+
+
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 
     /*
@@ -508,6 +530,14 @@ void StartDefaultTask(void *argument)
 
     LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
     LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
+
+    while(1){
+    const uint8_t msg[] = "Hello World!\r\n";
+    HAL_UART_Transmit(&huart1, (uint8_t*)msg, sizeof(msg) - 1, HAL_MAX_DELAY);
+    HAL_Delay(100);
+    SWO_Print("Hello via SWO\r\n");
+    HAL_Delay(100); 
+    }
 
     uint32_t wait_flag;
     /* Infinite loop */
