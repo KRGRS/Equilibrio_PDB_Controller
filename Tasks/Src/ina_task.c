@@ -7,6 +7,17 @@
 #include "utils.h"
 #include <stdint.h>
 
+
+#define INA745_CURRENT_LSB_A      0.0012f     // 1.2 mA
+#define INA745_VBUS_LSB_V         0.003125f   // 3.125 mV
+#define INA745_TEMP_LSB_C         0.125f      // 125 m°C
+#define INA745_PWR_LIMIT_LSB_W    0.06144f    // 61.44 mW
+
+#define INA745_CURRENT_TO_REG(a)  ((uint16_t)((a) / INA745_CURRENT_LSB_A))
+#define INA745_VOLT_TO_REG(v)     ((uint16_t)((v) / INA745_VBUS_LSB_V))
+#define INA745_TEMP_TO_REG(c)     ((uint16_t)(((c) / INA745_TEMP_LSB_C)) << 4)
+#define INA745_POWER_TO_REG(w)    ((uint16_t)((w) / INA745_PWR_LIMIT_LSB_W))
+
 extern I2C_HandleTypeDef hi2c1;
 extern osMutexId_t i2c_mutex;
 extern osMessageQueueId_t ina_queue;
@@ -33,14 +44,15 @@ uint8_t ina745birelr_init(uint8_t *temp_addr) {
     cfg.alert_conf.apol = 0x00;     // active-low, open-drain
 
     // TODO: Configure Sensor as we want it.
-    cfg.col = 0x00;
-    cfg.cul = 0x00;
+    // Fault limits
+    cfg.col = INA745_CURRENT_TO_REG(10.0f);   // Alert wenn Strom > 10 A
+    cfg.cul = INA745_CURRENT_TO_REG(0.1f);    // Alert wenn Strom < 0.1 A
 
-    cfg.bovl = 0x00;
-    cfg.buvl = 0x00;
+    cfg.bovl = INA745_VOLT_TO_REG(24.0f);     // Alert wenn Busspannung > 24 V
+    cfg.buvl = INA745_VOLT_TO_REG(18.0f);     // Alert wenn Busspannung < 18 V
 
-    cfg.temp_limit = 0x00;
-    cfg.pwr_limit = 0x00;
+    cfg.temp_limit = INA745_TEMP_TO_REG(80.0f); // Alert wenn Chip > 80 °C
+    cfg.pwr_limit  = INA745_POWER_TO_REG(200.0f); // Alert wenn Leistung > 200 W
 
     // wait forever since the config must happen!
     if (osMutexAcquire(i2c_mutex, osWaitForever) != osOK) {
