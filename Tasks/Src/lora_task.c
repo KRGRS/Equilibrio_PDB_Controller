@@ -107,6 +107,7 @@ void lora_task_run() {
         } else {
             LOG_ERR("source=%s;reason=%d", LORA_TASK_NAME, st);
         }
-        // TODO: Scheduling misses completely.
+        // TODO unclear: Scheduling misses completely. Muss dieser fall abgefangen werden oder ist es ein fehler der korrigiert werden muss?
+        
     }
 };

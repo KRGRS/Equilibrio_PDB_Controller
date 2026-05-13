@@ -531,6 +531,8 @@ void StartDefaultTask(void *argument)
     LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
     LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
 
+    //TODO check: Da isch nume zum debuge oder? falls nöd comment entferne 
+    //For debug purposes only, to be uncommented
     while(1){
     const uint8_t msg[] = "Hello World!\r\n";
     HAL_UART_Transmit(&huart1, (uint8_t*)msg, sizeof(msg) - 1, HAL_MAX_DELAY);
@@ -587,7 +589,8 @@ void StartDefaultTask(void *argument)
             LOG_HR("Power manager entered idle/off state");
         }
 
-        // TODO: Scheduling right? which priority is this task how fast should it run.
+        // TODO: Scheduling right? which priority is this task how fast should it run. 
+        //Should probably have the highest priority to react as fast as possible to estop and other events
         osDelay(10);
     }
   /* USER CODE END 5 */
@@ -604,6 +607,7 @@ void Error_Handler(void)
   __disable_irq();
   while (1)
   {
+    //TODO Error handling not implemented at all - I2C, SPI, UART errors are not handled in any way; also no error handling for RTOS objects (mutexes, queues, etc.) is implemented. This needs to be added.
   }
   /* USER CODE END Error_Handler_Debug */
 }
