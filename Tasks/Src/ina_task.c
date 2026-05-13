@@ -43,7 +43,7 @@ uint8_t ina745birelr_init(uint8_t *temp_addr) {
     cfg.alert_conf.slowalert = 0x1; // ALERT values on averaged values
     cfg.alert_conf.apol = 0x00;     // active-low, open-drain
 
-    // TODO: Configure Sensor as we want it.
+    // TODOCheck: Please adjust values to what makes sense 
     // Fault limits
     cfg.col = INA745_CURRENT_TO_REG(10.0f);   // Alert wenn Strom > 10 A
     cfg.cul = INA745_CURRENT_TO_REG(0.1f);    // Alert wenn Strom < 0.1 A
@@ -86,7 +86,42 @@ uint8_t ina745birelr_init(uint8_t *temp_addr) {
             return 1;
         }
 
-        // TODO implement the sensor dump for the log;
+        // TODO Check: Sensor dump for debug purposes, pls überprüefe öbis richtig verstande han aber denkes scho
+
+        
+        //Variable für dä dump weiss nöd öb die a dä richtige Stell sind aber glaubes scho sötted ja nume i dere funktion do si 
+        uint16_t config_reg;
+        uint16_t adc_config_reg;
+        uint16_t diag_alert_reg;
+        uint16_t col;
+        uint16_t cul;
+        uint16_t bovl;
+        uint16_t buvl;
+        uint16_t temp_limit;
+        uint16_t pwr_limit;
+        uint16_t manufacturer_id;
+
+        if (i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_CONFIG, &config_reg) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_ADC_CONFIG, &adc_config_reg) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_DIAG_ALRT, &diag_alert_reg) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_COL, &col) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_CUL, &cul) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_BOVL, &bovl) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_BUVL, &buvl) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_TEMP_LIMIT, &temp_limit) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_PWR_LIMIT, &pwr_limit) != 0 ||
+            i2c_read_reg16(&hi2c1, temp_addr[i], INA745BIRELR_MANUFACTURER_ID, &manufacturer_id) != 0) {
+            LOG_ERR("source=%s;reason=%s;addr=0x%02X",
+                    INA_TASK_NAME, "sensor dump failed", temp_addr[i]);
+        } else {
+            LOG_TASK("source=%s;addr=0x%02X;who_am_i=0x%04X;"
+                    "config=0x%04X;adc=0x%04X;diag=0x%04X;"
+                    "col=0x%04X;cul=0x%04X;bovl=0x%04X;buvl=0x%04X;"
+                    "temp_limit=0x%04X;pwr_limit=0x%04X;manuf=0x%04X",
+                    INA_TASK_NAME, temp_addr[i], who_am_i,
+                    config_reg, adc_config_reg, diag_alert_reg,
+                    col, cul, bovl, buvl, temp_limit, pwr_limit,
+                    manufacturer_id);
     }
 
     if (osMutexRelease(i2c_mutex) != osOK) {
@@ -174,7 +209,21 @@ void ina745birelr_task(void *arg) {
             };
         }
 
-        // TODO: validate periodicity etc.
+        // TODO Check: validate periodicity etc. pls aluege aber söt glaubs ok so si
+        static uint32_t last_tick = 0;
+        uint32_t current_tick = osKernelGetTickCount();
+        
+        if (last_tick != 0) {
+            uint32_t elapsed_ms = (current_tick - last_tick) * osKernelGetTickFreq() / 1000;
+            
+            // Target is 100ms, allow ±10ms tolerance
+            if (elapsed_ms < 90 || elapsed_ms > 110) {
+                LOG_TASK("source=%s;warning=periodicity_drift;elapsed_ms=%lu;target=100ms",
+                         INA_TASK_NAME, elapsed_ms);
+            }
+        }
+        last_tick = current_tick;
+        
         osDelay(100); // wait 100ms
     }
 };
