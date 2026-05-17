@@ -24,13 +24,6 @@
  /**
   * @brief 
   * 
-  * @return uint8_t 
-  */
- uint8_t usb_task_init(); // probably has nothing to do 
-
- /**
-  * @brief 
-  * 
   */
  void usb_task_run(void *argument); 
 

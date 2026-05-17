@@ -2,107 +2,150 @@
 #include "cmsis_os2.h"
 #include "debug_log.h"
 #include "main.h"
+#include "string.h"
 
-osMessageQueueId_t usb_queue;
-osMessageQueueId_t usb_rx_queue;
+extern osMessageQueueId_t usb_tx_queue;
 extern osEventFlagsId_t system_event_flags;
+extern UART_HandleTypeDef huart2;
 
-uint8_t usb_task_init() {
+#define UART_RX_BUF_SIZE 128
 
-    /*usb_queue = osMessageQueueNew(100, sizeof(usb_queue_obj_t), NULL);
+static uint8_t uart_rx_byte;
 
-    if (usb_queue == NULL) {
-        LOG_ERR("source=%s;reason=%s", USB_TASK_NAME, "Could not create Queue!");
-        return 1;
-    }
+static volatile uint8_t rx_buf[UART_RX_BUF_SIZE];
+static volatile uint16_t rx_head = 0;
+static volatile uint16_t rx_tail = 0;
 
-    usb_rx_queue = osMessageQueueNew(100, sizeof(usb_queue_obj_t), NULL);
+static void uart_rx_push(uint8_t ch){
+	uint16_t next = (uint16_t)((rx_head + 1U) % UART_RX_BUF_SIZE);
 
-    if (usb_rx_queue == NULL) {
-        LOG_ERR("source=%s;reason=%s", USB_TASK_NAME, "Could not create RX_queue!");
-        return 1;
-    }
+	if(next != rx_tail){
+		rx_buf[rx_head] = ch;
+		rx_head = next;
+	}
 
-    return 0;
-};
+	// buffer full, byte drop;
+}
 
-// Removed the logs from the while loop to remove the infinite loop this could cause;
+static uint8_t uart_rx_pop(uint8_t *ch){
+
+	if(rx_head == rx_tail){
+		return 0;
+	}
+
+	*ch = rx_buf[rx_tail];
+	rx_tail = (uint16_t)((rx_tail + 1U) % UART_RX_BUF_SIZE);
+
+	return 1;
+}
+
+static void parse_uart_command(const char *line)
+{
+	if (strcmp(line, "CMD;power;action=pchg_on") == 0) {
+		osEventFlagsSet(system_event_flags, FLAG_PRECHARGE_REQUEST);
+
+	} else if (strcmp(line, "CMD;power;action=pchg_off") == 0) {
+		osEventFlagsClear(system_event_flags, FLAG_PRECHARGE_REQUEST);
+
+	} else if (strcmp(line, "CMD;power;action=main_on") == 0) {
+		osEventFlagsSet(system_event_flags, FLAG_MOTOR_ENABLE);
+
+	} else if (strcmp(line, "CMD;power;action=main_off") == 0) {
+		osEventFlagsClear(system_event_flags, FLAG_MOTOR_ENABLE);
+
+	} else if (strcmp(line, "CMD;power;action=dchg_on") == 0) {
+		osEventFlagsSet(system_event_flags, FLAG_DISCHARGE);
+
+	} else if (strcmp(line, "CMD;power;action=dchg_off") == 0) {
+		osEventFlagsClear(system_event_flags, FLAG_DISCHARGE);
+	} else {
+
+		usb_queue_obj_t payload;
+
+		size_t len = strlen(line);
+
+		if (len > sizeof(payload.buffer) - 2) {
+			len = sizeof(payload.buffer) - 2;
+		}
+
+		memcpy(payload.buffer, line, len);
+		payload.buffer[len++] = '\r';
+		payload.buffer[len++] = '\n';
+
+		payload.len = (uint16_t)len;
+
+		if (osMessageQueuePut(usb_tx_queue, &payload, 0, 0) != osOK) {
+			// TODO: Queue full handling; or other error occured;
+		}
+	}
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+	if (huart->Instance == USART2) {
+		uart_rx_push(uart_rx_byte);
+		HAL_UART_Receive_IT(&huart2, &uart_rx_byte, 1);
+	}
+}
+
+
 void usb_task_run(void *argument) {
-    LOG_TASK("started;name=%s", USB_TASK_NAME);
+	LOG_TASK("started;name=%s", USB_TASK_NAME);
 
-    if (usb_task_init() != 0) {
-        LOG_ERR("source=%s;reason=%s", USB_TASK_NAME, "init failed!");
-        return;
-    };
+	if (usb_tx_queue == NULL) {
+		//LOG_ERR("task_failed;name=%s;USB_TX_QUEUE_NON_EXISTENT", USB_TASK_NAME);
+		Error_Handler();
+	}
 
-    LOG_TASK("init_ok;name=%s", USB_TASK_NAME);
+	HAL_UART_Receive_IT(&huart2, &uart_rx_byte, 1);
 
-    usb_queue_obj_t payload;
-    usb_queue_obj_t rx_payload;
-    while (1) {
+	LOG_TASK("init_ok;name=%s", USB_TASK_NAME);
 
-        // TX
-        if (osMessageQueueGet(usb_queue, (void *)&payload, NULL, 0) == osOK) {
-            if (CDC_Transmit_FS((uint8_t *)payload.buffer, payload.len) != USBD_OK) {
-                // TODO: What do we do if USB-Fails? (bzw. UART in the next gen)
-                // LOG_ERR("source=%s;reason=%s", USB_TASK_NAME, "cdc_transmit_failed");
-            }
-        }
+	usb_queue_obj_t payload;
 
-        // RX
-        if (osMessageQueueGet(usb_rx_queue, &rx_payload, NULL, 0) == osOK) {
+	char rx_line[64];
+	uint32_t rx_idx = 0;
 
-            // TODO: we could improve this here, to make the system runtime configurable here; not
-            // necessary in my opinion
+	while (1) {
 
-            // typical structure here:
-            // CMD;power;action=pchg_on/off\n
-            // CMD;power;action=main_on/off\n
-            // CMD;power;action=dchg_on/off\n
-            // parse this structure; + 23
+		// TX
+		if (osMessageQueueGet(usb_tx_queue, (void *)&payload, NULL, 0) == osOK) {
+			if(payload.len > 0){
+				if(HAL_UART_Transmit(&huart2, (uint8_t *)payload.buffer, payload.len, 100) != HAL_OK){
+					// TODO: Gracefully Error Handling...;
+				}
+			}
+		}
 
-            if (rx_payload.len < 24) {
-                continue;
-            }
+		// RX
+		uint8_t chr;
 
-            if (rx_payload.buffer[0] != 'C' || rx_payload.buffer[1] != 'M' ||
-                rx_payload.buffer[2] != 'D' || rx_payload.buffer[3] != ';') {
-                continue;
-            }
+		while(uart_rx_pop(&chr)){
 
-            // now we assume for that prototype and without further complicating stuff, that
-            // everything will be as defined above; the same length and good enough for a very
-            // simple parser
-            if (rx_payload.buffer[17] == 'p') {
+			if(chr == '\r'){
+				continue;
+			}
 
-                if (rx_payload.buffer[23] == 'n') {
-                    osEventFlagsSet(system_event_flags, FLAG_PRECHARGE_REQUEST);
-                } else {
-                    osEventFlagsClear(system_event_flags, FLAG_PRECHARGE_REQUEST);
-                };
+			if (chr == '\n') {
+				rx_line[rx_idx] = '\0';
 
-            } else if (rx_payload.buffer[17] == 'm') {
+				if (rx_idx > 0) {
+					parse_uart_command(rx_line);
+				}
 
-                if (rx_payload.buffer[23] == 'n') {
-                    osEventFlagsSet(system_event_flags, FLAG_MOTOR_ENABLE);
-                } else {
-                    osEventFlagsClear(system_event_flags, FLAG_MOTOR_ENABLE);
-                };
+				rx_idx = 0;
+			} else {
+				if (rx_idx < sizeof(rx_line) - 1) {
+					rx_line[rx_idx++] = (char)chr;
+				} else {
+					// overflow: discard line
+					rx_idx = 0;
+				}
+			}
 
-            } else if (rx_payload.buffer[17] == 'd') {
+		}
 
-                if (rx_payload.buffer[23] == 'n') {
-                    osEventFlagsSet(system_event_flags, FLAG_DISCHARGE);
-                } else {
-                    osEventFlagsClear(system_event_flags, FLAG_DISCHARGE);
-                };
-
-            } else {
-                continue;
-            }
-        }
-
-        // TODO: Scheduling
-        osDelay(1);
-    };*/
+		// TODO: Scheduling
+		osDelay(1);
+	};
 };

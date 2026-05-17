@@ -57,46 +57,47 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define RST1_Pin GPIO_PIN_0
-#define RST1_GPIO_Port GPIOA
-#define EXTI1_Pin GPIO_PIN_1
-#define EXTI1_GPIO_Port GPIOA
-#define CS1_Pin GPIO_PIN_2
-#define CS1_GPIO_Port GPIOA
-#define EXTI2_Pin GPIO_PIN_4
-#define EXTI2_GPIO_Port GPIOC
-#define CS2_Pin GPIO_PIN_5
-#define CS2_GPIO_Port GPIOC
-#define RST2_Pin GPIO_PIN_0
-#define RST2_GPIO_Port GPIOB
-#define V19_5_ALERT_Pin GPIO_PIN_1
-#define V19_5_ALERT_GPIO_Port GPIOB
-#define V24_ALERT_Pin GPIO_PIN_12
-#define V24_ALERT_GPIO_Port GPIOB
-#define TMP_ALERT_Pin GPIO_PIN_14
-#define TMP_ALERT_GPIO_Port GPIOB
-#define EN_PRCHRG_MF_Pin GPIO_PIN_7
+#define EN_PRCHRG_MF_Pin GPIO_PIN_13
 #define EN_PRCHRG_MF_GPIO_Port GPIOC
-#define EN_DCHRG_Pin GPIO_PIN_8
-#define EN_DCHRG_GPIO_Port GPIOC
-#define WL_E_STOP_Pin GPIO_PIN_9
-#define WL_E_STOP_GPIO_Port GPIOC
-#define EN_POWER_Pin GPIO_PIN_8
-#define EN_POWER_GPIO_Port GPIOA
-#define F_PRCHRG_Pin GPIO_PIN_12
-#define F_PRCHRG_GPIO_Port GPIOA
-#define F3_MAIN_48V_Pin GPIO_PIN_15
-#define F3_MAIN_48V_GPIO_Port GPIOA
-#define F2_MAIN_48V_Pin GPIO_PIN_10
-#define F2_MAIN_48V_GPIO_Port GPIOC
-#define F1_MAIN_48V_Pin GPIO_PIN_11
+#define EN_POWER_Pin GPIO_PIN_0
+#define EN_POWER_GPIO_Port GPIOC
+#define F1_MAIN_48V_Pin GPIO_PIN_1
 #define F1_MAIN_48V_GPIO_Port GPIOC
+#define F2_MAIN_48V_Pin GPIO_PIN_2
+#define F2_MAIN_48V_GPIO_Port GPIOC
+#define F3_MAIN_48V_Pin GPIO_PIN_3
+#define F3_MAIN_48V_GPIO_Port GPIOC
+#define F_PRCHRG_Pin GPIO_PIN_1
+#define F_PRCHRG_GPIO_Port GPIOA
+#define TMP_ALERT_Pin GPIO_PIN_0
+#define TMP_ALERT_GPIO_Port GPIOB
+#define SPI1_CS1_Pin GPIO_PIN_6
+#define SPI1_CS1_GPIO_Port GPIOC
+#define SPI1_EXTI1_Pin GPIO_PIN_7
+#define SPI1_EXTI1_GPIO_Port GPIOC
+#define SPI1_RST1_Pin GPIO_PIN_8
+#define SPI1_RST1_GPIO_Port GPIOC
+#define SPI1_CS2_Pin GPIO_PIN_9
+#define SPI1_CS2_GPIO_Port GPIOC
+#define SPI1_EXTI2_Pin GPIO_PIN_8
+#define SPI1_EXTI2_GPIO_Port GPIOA
+#define SPI1_RST2_Pin GPIO_PIN_9
+#define SPI1_RST2_GPIO_Port GPIOA
+#define LED_Pin GPIO_PIN_4
+#define LED_GPIO_Port GPIOB
+#define V19_5_ALERT_Pin GPIO_PIN_5
+#define V19_5_ALERT_GPIO_Port GPIOB
+#define WL_E_STOP_Pin GPIO_PIN_9
+#define WL_E_STOP_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 #define EQUILIBRIO_PDB_FW "v1.5"
 #define EQUILIBRIO_PDB_NAME "PDB"
 
 #define TEMP_TASK_NAME "TEMP_TASK"
+
+#define STACK_SIZE_LARGE 4096U
+#define STACK_SIZE_MEDIUM 2048U
 #define STACK_SIZE_SMALL 512U
 
 #define INA_TASK_NAME "INA_TASK"

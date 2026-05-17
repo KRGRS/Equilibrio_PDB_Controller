@@ -4,8 +4,9 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "main.h"
 
-extern osMessageQueueId_t usb_queue;
+extern osMessageQueueId_t usb_tx_queue;
 
 #if DEBUG_LOG_USE_USB_CDC
 #include "usbd_cdc_if.h"
@@ -67,6 +68,20 @@ void debug_log_write(const char *level, const char *fmt, ...) {
     if (osMessageQueuePut(usb_queue, &payload, 0, osWaitForever) != osOK) {
         // TODO: Think about good error system...
     }
+#elif DEBUG_LOG_USE_UART
+
+    if(total_len > MAX_BUFFER_SIZE){
+    	total_len = MAX_BUFFER_SIZE;
+    }
+
+    memcpy(payload.buffer, buffer, total_len);
+    payload.len = total_len;
+
+    if(osMessageQueuePut(usb_tx_queue, &payload, 0, osWaitForever) != osOK){
+    	Error_Handler();
+    }
+
+
 #else
     /* No transport enabled: drop the log. */
 #endif
