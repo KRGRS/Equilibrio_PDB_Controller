@@ -17,7 +17,7 @@
  #define MAX_BUFFER_SIZE 128
 
  typedef struct {
-    char buffer[MAX_BUFFER_SIZE]; 
+    uint8_t buffer[MAX_BUFFER_SIZE];
     uint16_t len; 
  } usb_queue_obj_t; 
 

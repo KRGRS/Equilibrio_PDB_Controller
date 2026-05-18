@@ -8,7 +8,7 @@ extern osMessageQueueId_t usb_tx_queue;
 extern osEventFlagsId_t system_event_flags;
 extern UART_HandleTypeDef huart2;
 
-#define UART_RX_BUF_SIZE 128
+#define UART_RX_BUF_SIZE 256
 
 static uint8_t uart_rx_byte;
 

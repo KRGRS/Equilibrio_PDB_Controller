@@ -104,6 +104,7 @@ void Error_Handler(void);
 #define LORA_TASK_NAME "LORA_TASK"
 #define DEFAULT_TASK_NAME "DEFAULT_TASK"
 #define USB_TASK_NAME "USB_TASK"
+#define MESSAGE_TASK_NAME "MESSAGE_TASK"
 
 // Macros for the event flags 
 #define FLAG_PRECHARGE_REQUEST (1U << 0)

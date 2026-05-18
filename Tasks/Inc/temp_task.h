@@ -14,7 +14,7 @@
 
  #include <stdint.h>
 
- #define NUM_OF_TEMP_SENSORS 3
+ #define NUM_OF_TEMP_SENSORS 1
 
  typedef struct {
     uint8_t id;

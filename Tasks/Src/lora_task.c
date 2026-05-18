@@ -24,12 +24,12 @@ uint8_t init_lora_module() {
     lora_dev.hw.irq_pin = 0; */
 
     // TODO Check: adjust with the new Layout, Apasst uf die pins im jetztige Layout, hoff es stimmt so scho
-    lora_dev.hw.nss_port = CS1_GPIO_Port;      // GPIOA
-    lora_dev.hw.nss_pin = CS1_Pin;             // GPIO_PIN_2
-    lora_dev.hw.rst_port = RST1_GPIO_Port;     // GPIOA
-    lora_dev.hw.rst_pin = RST1_Pin;            // GPIO_PIN_0
-    lora_dev.hw.irq_port = EXTI1_GPIO_Port;    // GPIOA
-    lora_dev.hw.irq_pin = EXTI1_Pin;           // GPIO_PIN_1
+    //lora_dev.hw.nss_port = CS1_GPIO_Port;      // GPIOA
+    //lora_dev.hw.nss_pin = CS1_Pin;             // GPIO_PIN_2
+    //lora_dev.hw.rst_port = RST1_GPIO_Port;     // GPIOA
+    //lora_dev.hw.rst_pin = RST1_Pin;            // GPIO_PIN_0
+    //lora_dev.hw.irq_port = EXTI1_GPIO_Port;    // GPIOA
+    //lora_dev.hw.irq_pin = EXTI1_Pin;           // GPIO_PIN_1
 
     // simple defaults
     lora_dev.packet.freq_hz = 868000000UL;

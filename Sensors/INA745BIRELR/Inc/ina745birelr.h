@@ -49,6 +49,8 @@
 #define INA745BIRELR_CURRENT_CONV_FACTOR 0.0012f
 #define INA745BIRELR_POWER_CONV_FACTOR  0.00024f
 
+#define INA745BIRELR_MANUFACTURER_ID_VALUE 0x5449 // ASCII TI
+
 typedef struct {
     uint8_t rst; // reset bit setting to 1 generates system reset (clears automatically)
     uint8_t rstacc; // resets the contenets of accumulation registers ENERGY and CHARGE to 0
