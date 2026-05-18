@@ -593,7 +593,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-	LOG_SYS("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
+	LOG_TASK("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
 
 	LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
 	LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);

@@ -14,76 +14,72 @@ extern osMessageQueueId_t usb_tx_queue;
 
 #if DEBUG_LOG_ENABLE
 
-void debug_log_write(const char *level, const char *fmt, ...) {
-    char buffer[DEBUG_LOG_BUFFER_SIZE];
-    int prefix_len;
-    int msg_len;
-    int total_len;
+void debug_log_write(const equitrace_type_t level, const char *fmt, ...) {
 
-    va_list args;
-    va_start(args, fmt);
+	char text[DEBUG_LOG_BUFFER_SIZE];
 
-    prefix_len = snprintf(buffer, sizeof(buffer), "%s;", level);
-    if (prefix_len < 0 || prefix_len >= (int)sizeof(buffer)) {
-        va_end(args);
-        return;
-    }
+	va_list args;
+	va_start(args, fmt);
+	int msg_len = vsnprintf(text, sizeof(text), fmt, args);
+	va_end(args);
 
-    msg_len = vsnprintf(&buffer[prefix_len], sizeof(buffer) - prefix_len, fmt, args);
-    va_end(args);
+	if(msg_len < 0){
+		return;
+	}
 
-    if (msg_len < 0) {
-        return;
-    }
-
-    total_len = prefix_len + msg_len;
-
-    if (total_len >= (int)sizeof(buffer)) {
-        total_len = sizeof(buffer) - 1;
-    }
-
-    if (total_len + 2 < (int)sizeof(buffer)) {
-        buffer[total_len++] = '\r';
-        buffer[total_len++] = '\n';
-        buffer[total_len] = '\0';
-    }
-
-    usb_queue_obj_t payload;
-    /* Prefer SWO/ITM output when enabled (works over STLink SWD connection).
-       If not enabled, fall back to USB CDC queue as before. */
+	if(msg_len >= (int) sizeof(text)){
+		msg_len = sizeof(text) - 1;
+	}
 
 #if DEBUG_LOG_USE_SWO
-    // TODO 
+// TODO
 #elif DEBUG_LOG_USE_SEMIHOST
-    buffer[total_len] = '\0';
-    printf("%s", buffer);
+	buffer[total_len] = '\0';
+	printf("%s", buffer);
 #elif DEBUG_LOG_USE_USB_CDC
-    if (total_len > MAX_BUFFER_SIZE) {
-        total_len = MAX_BUFFER_SIZE;
-    }
+	if (total_len > MAX_BUFFER_SIZE) {
+		total_len = MAX_BUFFER_SIZE;
+	}
 
-    memcpy(payload.buffer, buffer, total_len);
-    payload.len = total_len;
+	memcpy(payload.buffer, buffer, total_len);
+	payload.len = total_len;
 
-    if (osMessageQueuePut(usb_queue, &payload, 0, osWaitForever) != osOK) {
-        // TODO: Think about good error system...
-    }
+	if (osMessageQueuePut(usb_queue, &payload, 0, osWaitForever) != osOK) {
+		// TODO: Think about good error system...
+	}
 #elif DEBUG_LOG_USE_UART
 
-    if(total_len > MAX_BUFFER_SIZE){
-    	total_len = MAX_BUFFER_SIZE;
-    }
+	if(usb_tx_queue == NULL){
+		return;
+	}
 
-    memcpy(payload.buffer, buffer, total_len);
-    payload.len = total_len;
+	static uint8_t log_seq = 0;
 
-    if(osMessageQueuePut(usb_tx_queue, &payload, 0, osWaitForever) != osOK){
-    	Error_Handler();
-    }
+	usb_queue_obj_t payload;
+	memset(&payload, 0, sizeof(payload));
 
+	uint16_t frame_len = equitrace_pack(
+			payload.buffer,
+			(uint8_t) level,
+			0x00,
+			log_seq,
+			(const uint8_t *) text,
+			(uint8_t) msg_len
+	);
+
+	if(frame_len == 0){
+		return;
+	}
+
+	payload.len = frame_len;
+
+	if(osMessageQueuePut(usb_tx_queue, &payload, 0, 0) != osOK){
+		// Queue Full so we'll drop the log
+		// TODO: the current queue full handling is shit, definetly have to improve this...
+	}
 
 #else
-    /* No transport enabled: drop the log. */
+	/* No transport enabled: drop the log. */
 #endif
 }
 

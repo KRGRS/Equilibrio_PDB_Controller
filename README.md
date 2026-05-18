@@ -16,13 +16,13 @@ Open the project with the STM32Cube Extension in VSCode. (Alternatively MXCube s
 
 ## Current Peripheral Configuration
 
-The project is currently set up for the following peripherals on the STM32L432KC:
-- System clock configuration
-- I2C
-- SPI
-- USB
+The project is currently set up for the following peripherals on the STM32F446RET6:
+- System clock configuration -> SysTick with TIM6
+- I2C1 & I2C2 (I2C1 = LED_I2C1; I2C2 = Sensors)
+- SPI (LoRa)
 - Serial Wire debug
 - GPIOs
+- UART1 (over CP2102N -> USB)
 
 ## Included Sensor / Module Libraries
 
@@ -35,6 +35,7 @@ The repository currently includes drivers or integration code for:
 
 Once you create a new file inside the folder open the CMakeLists.txt in the project root and do CTRL+S. CMake should automatically see the new files and generate the build files for them. After this the intellisense for the new files should work automatically. 
 
+PROBABLY DOES NOT WORK ANYMORE!!
 ## Build from console: 
 For setting the right preset we can do: 
 ```bash 
@@ -58,4 +59,30 @@ Overall in the project are now TODOs where I see some potential to adjust fix so
 # How to flash the file to the STM32 with cli 
 
 `STM32_Programmer_CLI -c port=SWD -w ./build/Debug/Equilibrio_PDB_ControllerV2.elf -v -rst`
+
+# EquiTrace Debug Protocol
+
+## Frame Format 
+
+[0] 0xA5 Magic Byte 1
+[1] 0xA5 Magic Byte 2
+[2] version e.g. 0x01
+[3] type => follows after
+[4] sensor ID / Task ID / MCU ID  
+[5] seq => counter 0-255
+[6] len => Payload length in bytes
+[7..] payload 
+[last - 2] crc_low 
+[last - 1] crc_high
+
+### Types 
+
+0x01
+-	RESERVED
+0x09
+0x0A = INA_MEAS
+0x0B = TEMP_MEAS
+0x0C = tbd
+
+0xEF = Human Readable message; 
 

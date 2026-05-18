@@ -8,9 +8,11 @@
 #include "debug_log.h"
 #include "ina_task.h"
 #include "temp_task.h"
+#include "equitrace.h"
 
 extern osMessageQueueId_t ina_queue;
 extern osMessageQueueId_t temp_queue;
+extern osMessageQueueId_t usb_tx_queue;
 
 uint8_t message_task_init(){
 	if(ina_queue == NULL){
@@ -19,6 +21,11 @@ uint8_t message_task_init(){
 	}
 
 	if(temp_queue == NULL){
+		LOG_ERR("source=%s;reason=%s", MESSAGE_TASK_NAME, "Temp Queue not existent!");
+		return 1;
+	}
+
+	if(usb_tx_queue == NULL){
 		LOG_ERR("source=%s;reason=%s", MESSAGE_TASK_NAME, "Temp Queue not existent!");
 		return 1;
 	}
@@ -37,6 +44,8 @@ void message_task_run(void *argument){
 	ina_queue_obj_t ina_payload;
 	temp_queue_obj_t temp_payload;
 
+	uint32_t seq;
+
 	while(1){
 
 		// get the ina data otherwise we'll skip it
@@ -47,11 +56,18 @@ void message_task_run(void *argument){
 			int32_t cur_mA = (int32_t)(ina_payload.current * 1000.0f);
 			int32_t pwr_mW = (int32_t)(ina_payload.power * 1000.0f);
 
-			LOG_MEAS("ina;id=%u;bus_mV=%ld;current_mA=%ld;power_mW=%ld",
-					ina_payload.id,
-					bus_mV,
-					cur_mA,
-					pwr_mW);
+			equitrace_ina_payload_t p = {
+					.bus_mV = bus_mV,
+					.current_mA = cur_mA,
+					.power_mW = pwr_mW
+			};
+
+			usb_queue_obj_t tx;
+			tx.len = equitrace_pack(tx.buffer, EQUITRACE_INA_MEAS, ina_payload.id, seq++, (const uint8_t*) &p, sizeof(p));
+
+			if(tx.len > 0){
+				osMessageQueuePut(usb_tx_queue, &tx, 0, 0);
+			}
 		};
 
 		// get the temp data;
@@ -60,9 +76,16 @@ void message_task_run(void *argument){
 			// same as above;
 			int32_t temp_c_x100 = (int32_t)(temp_payload.temperature * 100.0f);
 
-			LOG_MEAS("temp;id=%u;temperature_c_x100=%ld",
-					temp_payload.id,
-					temp_c_x100);
+			equitrace_temp_payload_t p = {
+					.temperature = temp_c_x100
+			};
+
+			usb_queue_obj_t tx;
+			tx.len = equitrace_pack(tx.buffer, EQUITRACE_TEMP_MEAS, temp_payload.id, seq++, (const uint8_t *) &p, sizeof(p));
+
+			if(tx.len > 0){
+				osMessageQueuePut(usb_tx_queue, &tx, 0, 0);
+			}
 		};
 
 

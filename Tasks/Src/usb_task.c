@@ -3,6 +3,7 @@
 #include "debug_log.h"
 #include "main.h"
 #include "string.h"
+#include "equitrace.h"
 
 extern osMessageQueueId_t usb_tx_queue;
 extern osEventFlagsId_t system_event_flags;
@@ -39,47 +40,6 @@ static uint8_t uart_rx_pop(uint8_t *ch){
 	return 1;
 }
 
-static void parse_uart_command(const char *line)
-{
-	if (strcmp(line, "CMD;power;action=pchg_on") == 0) {
-		osEventFlagsSet(system_event_flags, FLAG_PRECHARGE_REQUEST);
-
-	} else if (strcmp(line, "CMD;power;action=pchg_off") == 0) {
-		osEventFlagsClear(system_event_flags, FLAG_PRECHARGE_REQUEST);
-
-	} else if (strcmp(line, "CMD;power;action=main_on") == 0) {
-		osEventFlagsSet(system_event_flags, FLAG_MOTOR_ENABLE);
-
-	} else if (strcmp(line, "CMD;power;action=main_off") == 0) {
-		osEventFlagsClear(system_event_flags, FLAG_MOTOR_ENABLE);
-
-	} else if (strcmp(line, "CMD;power;action=dchg_on") == 0) {
-		osEventFlagsSet(system_event_flags, FLAG_DISCHARGE);
-
-	} else if (strcmp(line, "CMD;power;action=dchg_off") == 0) {
-		osEventFlagsClear(system_event_flags, FLAG_DISCHARGE);
-	} else {
-
-		usb_queue_obj_t payload;
-
-		size_t len = strlen(line);
-
-		if (len > sizeof(payload.buffer) - 2) {
-			len = sizeof(payload.buffer) - 2;
-		}
-
-		memcpy(payload.buffer, line, len);
-		payload.buffer[len++] = '\r';
-		payload.buffer[len++] = '\n';
-
-		payload.len = (uint16_t)len;
-
-		if (osMessageQueuePut(usb_tx_queue, &payload, 0, 0) != osOK) {
-			// TODO: Queue full handling; or other error occured;
-		}
-	}
-}
-
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 	if (huart->Instance == USART2) {
@@ -103,9 +63,6 @@ void usb_task_run(void *argument) {
 
 	usb_queue_obj_t payload;
 
-	char rx_line[64];
-	uint32_t rx_idx = 0;
-
 	while (1) {
 
 		// TX
@@ -119,30 +76,30 @@ void usb_task_run(void *argument) {
 
 		// RX
 		uint8_t chr;
+		equitrace_command_payload_t cmd;
 
 		while(uart_rx_pop(&chr)){
 
-			if(chr == '\r'){
-				continue;
-			}
+			if (equitrace_try_parse_command_from_stream(chr, &cmd) == 0) {
 
-			if (chr == '\n') {
-				rx_line[rx_idx] = '\0';
-
-				if (rx_idx > 0) {
-					parse_uart_command(rx_line);
-				}
-
-				rx_idx = 0;
-			} else {
-				if (rx_idx < sizeof(rx_line) - 1) {
-					rx_line[rx_idx++] = (char)chr;
+				if (cmd.flag_to_set & FLAG_PRECHARGE_REQUEST) {
+					osEventFlagsSet(system_event_flags, FLAG_PRECHARGE_REQUEST);
 				} else {
-					// overflow: discard line
-					rx_idx = 0;
+					osEventFlagsClear(system_event_flags, FLAG_PRECHARGE_REQUEST);
+				}
+
+				if (cmd.flag_to_set & FLAG_MOTOR_ENABLE) {
+					osEventFlagsSet(system_event_flags, FLAG_MOTOR_ENABLE);
+				} else {
+					osEventFlagsClear(system_event_flags, FLAG_MOTOR_ENABLE);
+				}
+
+				if (cmd.flag_to_set & FLAG_ESTOP) {
+					osEventFlagsSet(system_event_flags, FLAG_ESTOP);
+				} else {
+					osEventFlagsClear(system_event_flags, FLAG_ESTOP);
 				}
 			}
-
 		}
 
 		// TODO: Scheduling
