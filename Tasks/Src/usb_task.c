@@ -9,7 +9,8 @@ extern osMessageQueueId_t usb_tx_queue;
 extern osEventFlagsId_t system_event_flags;
 extern UART_HandleTypeDef huart2;
 
-#define UART_RX_BUF_SIZE 256
+#define UART_RX_BUF_SIZE 512
+#define USB_TX_BURST_LIMIT 16
 
 static uint8_t uart_rx_byte;
 
@@ -64,12 +65,22 @@ void usb_task_run(void *argument) {
 	usb_queue_obj_t payload;
 
 	while (1) {
+		uint8_t did_work = 0;
 
 		// TX
-		if (osMessageQueueGet(usb_tx_queue, (void *)&payload, NULL, 0) == osOK) {
-			if(payload.len > 0){
-				if(HAL_UART_Transmit(&huart2, (uint8_t *)payload.buffer, payload.len, 100) != HAL_OK){
-					// TODO: Gracefully Error Handling...;
+		for (uint32_t i = 0; i < USB_TX_BURST_LIMIT; i++) {
+			if (osMessageQueueGet(usb_tx_queue, (void *)&payload, NULL, 0) != osOK) {
+				break;
+			}
+
+			did_work = 1;
+
+			if (payload.len > 0) {
+				if (HAL_UART_Transmit(&huart2,
+						(uint8_t *)payload.buffer,
+						payload.len,
+						100) != HAL_OK) {
+					break;
 				}
 			}
 		}
@@ -79,6 +90,8 @@ void usb_task_run(void *argument) {
 		equitrace_command_payload_t cmd;
 
 		while(uart_rx_pop(&chr)){
+
+			did_work = 1;
 
 			if (equitrace_try_parse_command_from_stream(chr, &cmd) == 0) {
 
@@ -102,7 +115,8 @@ void usb_task_run(void *argument) {
 			}
 		}
 
-		// TODO: Scheduling
-		osDelay(1);
+		if(!did_work){
+			osDelay(1);
+		}
 	};
 };

@@ -50,6 +50,12 @@ typedef struct __attribute__((packed)){
 	uint8_t flag_to_set;
 } equitrace_command_payload_t;
 
+typedef struct __attribute__((packed)){
+	uint8_t flags;
+	uint32_t counter;
+	uint32_t timestamp_ms;
+} equitrace_lora_payload_t;
+
 typedef enum {
 	// standart types
 	EQUITRACE_ERROR = 0x00,
@@ -63,16 +69,33 @@ typedef enum {
 	EQUITRACE_CONFIG_SENS = 0x12,
 	EQUITRACE_CHANGE_POWER = 0x1A,
 
+	// LORA_Things
+	EQUITRACE_HEARTBEAT = 0x2A,
+
 	// some last special cases
 	EQUITRACE_HUMAN_READABLE = 0xEF,
 	EQUITRACE_E_STOP = 0xFF
 } equitrace_type_t;
+
+typedef enum {
+    EQUITRACE_PARSE_OK = 0,
+    EQUITRACE_PARSE_NULL,
+    EQUITRACE_PARSE_TOO_SHORT,
+    EQUITRACE_PARSE_BAD_MAGIC,
+    EQUITRACE_PARSE_BAD_VERSION,
+    EQUITRACE_PARSE_BAD_TYPE,
+    EQUITRACE_PARSE_BAD_PAYLOAD_LEN,
+    EQUITRACE_PARSE_BAD_FRAME_LEN,
+    EQUITRACE_PARSE_BAD_CRC,
+} equitrace_parse_result_t;
 
 
 
 uint8_t equitrace_pack(uint8_t *out, uint8_t type, uint8_t id, uint8_t seq, const uint8_t *payload, uint8_t payload_len);
 
 uint8_t equitrace_unpack_command(const uint8_t *frame, uint16_t frame_len, equitrace_command_payload_t *cmd);
+
+uint8_t equitrace_unpack_lora_frame(const uint8_t *frame, uint16_t frame_len, uint8_t *type_out, equitrace_lora_payload_t *cmd);
 
 uint8_t equitrace_try_parse_command_from_stream(uint8_t byte, equitrace_command_payload_t *cmd);
 

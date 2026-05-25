@@ -182,7 +182,7 @@ int main(void)
 	// TODO: Validate all scheduling periods and priorities from the TASK
 	// TODO: Configure RTOS (time-splitting, priorityInversion, etc. pp. (but in the RTSO config))
 
-	osThreadAttr_t usb_task_attr = {.name = USB_TASK_NAME,
+	/*osThreadAttr_t usb_task_attr = {.name = USB_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
@@ -194,44 +194,44 @@ int main(void)
 	osThreadId_t usb_task_handle = osThreadNew(usb_task_run, NULL, &usb_task_attr);
 	if (usb_task_handle == NULL) {
 		Error_Handler();
-	}
+	}*/
 
-	osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
+	/*osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
 			.stack_mem = 0,
 			.stack_size = STACK_SIZE_MEDIUM,
 			.priority = osPriorityLow,
-			.tz_module = 0};
+			.tz_module = 0};*/
 
-	osThreadId_t temp_task_handle =
+	/*osThreadId_t temp_task_handle =
 			osThreadNew(temp_task_run, (void *)temp_sensor_addr, &temp_task_attr);
 	if (temp_task_handle == NULL) {
 		Error_Handler();
-	}
+	}*/
 
-	osThreadAttr_t ina_task_attr = {.name = INA_TASK_NAME,
+	/*osThreadAttr_t ina_task_attr = {.name = INA_TASK_NAME,
                                     .attr_bits = osThreadDetached,
                                     .cb_mem = NULL,
                                     .cb_size = 0,
                                     .stack_mem = 0,
                                     .stack_size = STACK_SIZE_MEDIUM,
                                     .priority = osPriorityBelowNormal,
-                                    .tz_module = 0};
+                                    .tz_module = 0};*/
 
-    osThreadId_t ina_task_handle =
+    /*osThreadId_t ina_task_handle =
         osThreadNew(ina745birelr_task, (void *)ina_sensor_addr, &ina_task_attr);
     if (ina_task_handle == NULL) {
         Error_Handler();
-    }
+    }*/
 
     /*osThreadAttr_t lora_task_attr = {.name = LORA_TASK_NAME,
                                      .attr_bits = osThreadDetached,
                                      .cb_mem = NULL,
                                      .cb_size = 0,
                                      .stack_mem = 0,
-                                     .stack_size = STACK_SIZE_SMALL,
+                                     .stack_size = STACK_SIZE_LARGE,
                                      .priority = osPriorityHigh,
                                      .tz_module = 0};
 
@@ -240,19 +240,19 @@ int main(void)
         Error_Handler();
     }*/
 
-	osThreadAttr_t message_task_attr = {.name = MESSAGE_TASK_NAME,
+	/*osThreadAttr_t message_task_attr = {.name = MESSAGE_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
 			.stack_mem = 0,
 			.stack_size = STACK_SIZE_MEDIUM,
 			.priority = osPriorityNormal,
-			.tz_module = 0};
+			.tz_module = 0};*/
 
-	osThreadId_t message_task_handle = osThreadNew(message_task_run, NULL, &message_task_attr);
+	/*osThreadId_t message_task_handle = osThreadNew(message_task_run, NULL, &message_task_attr);
 	if (message_task_handle == NULL) {
 		Error_Handler();
-	}
+	}*/
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -410,7 +410,7 @@ static void MX_SPI2_Init(void)
   hspi2.Init.CLKPolarity = SPI_POLARITY_LOW;
   hspi2.Init.CLKPhase = SPI_PHASE_1EDGE;
   hspi2.Init.NSS = SPI_NSS_SOFT;
-  hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
+  hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_64;
   hspi2.Init.FirstBit = SPI_FIRSTBIT_MSB;
   hspi2.Init.TIMode = SPI_TIMODE_DISABLE;
   hspi2.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
@@ -572,13 +572,13 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 		// Not used at the moment
 	} else if (GPIO_Pin == V19_5_ALERT_Pin) {
 		// NOT USED at the moment
-		LOG_ERR("source=%s,reason=%s", "MAIN", "V19_ALERT");
+		//LOG_ERR("source=%s,reason=%s", "MAIN", "V19_ALERT");
 	} else if (GPIO_Pin == LED_Pin) {
-		LOG_ERR("source=%s,reason=%s", "MAIN", "V24_ALERT");
+		//LOG_ERR("source=%s,reason=%s", "MAIN", "V24_ALERT");
 	} else if (GPIO_Pin == F_PRCHRG_Pin) {
-		LOG_ERR("source=%s,reason=%s", "MAIN", "F_PRCHRG");
+		//LOG_ERR("source=%s,reason=%s", "MAIN", "F_PRCHRG");
 	} else if (GPIO_Pin == TMP_ALERT_Pin) {
-		LOG_ERR("source=%s,reason=%s", "MAIN", "TMP_ALERT_PIN");
+		//LOG_ERR("source=%s,reason=%s", "MAIN", "TMP_ALERT_PIN");
 	};
 };  
 /* USER CODE END 4 */
@@ -593,19 +593,35 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-	LOG_TASK("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
+	//LOG_TASK("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
 
-	LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
-	LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
+	//LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
+	//LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
 
 	// TODO: Some changes needed here!
 	HAL_GPIO_WritePin(WL_E_STOP_GPIO_Port, WL_E_STOP_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(EN_PRCHRG_MF_GPIO_Port, EN_PRCHRG_MF_Pin, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(EN_POWER_GPIO_Port, EN_POWER_Pin, GPIO_PIN_RESET);
 	//HAL_GPIO_WritePin(GPIOC, CS2_Pin, GPIO_PIN_SET);
 
-	uint32_t wait_flag;
+	osDelay(1000);
+
+	HAL_GPIO_WritePin(EN_PRCHRG_MF_GPIO_Port, EN_PRCHRG_MF_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(EN_POWER_GPIO_Port, EN_POWER_Pin, GPIO_PIN_SET);
+
+	osDelay(1000);
+
+	while(1){
+		HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
+		osDelay(1000);
+		HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+		osDelay(1000);
+	}
+
+	//uint32_t wait_flag;
 
 	/* Infinite loop */
-	for (;;) {
+	/*for (;;) {
 		wait_flag =
 				osEventFlagsWait(system_event_flags, FLAG_COMBINED, osFlagsWaitAny, osWaitForever);
 
@@ -649,11 +665,11 @@ void StartDefaultTask(void *argument)
 			//HAL_GPIO_WritePin(EN_DCHRG_GPIO_Port, EN_DCHRG_Pin, GPIO_PIN_RESET);
 
 			LOG_HR("Power manager entered idle/off state");
-		}
+		}*/
 
 		// TODO: Scheduling right? which priority is this task how fast should it run.
-		osDelay(1000);
-	}
+		osDelay(100);
+	//}
   /* USER CODE END 5 */
 }
 

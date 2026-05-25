@@ -112,6 +112,62 @@ uint8_t equitrace_unpack_command(const uint8_t *frame, uint16_t frame_len, equit
 	return 0;
 }
 
+uint8_t equitrace_unpack_lora_frame(const uint8_t *frame,
+		uint16_t frame_len,
+		uint8_t *type_out,
+		equitrace_lora_payload_t *cmd)
+{
+	if (frame == NULL || cmd == NULL || type_out == NULL) {
+		return EQUITRACE_PARSE_NULL;
+	}
+
+	if (frame_len < EQUITRACE_HEADER_LENGTH + EQUITRACE_CRC_LENGTH) {
+		return EQUITRACE_PARSE_TOO_SHORT;
+	}
+
+	if (frame[0] != EQUITRACE_MAGIC_0 || frame[1] != EQUITRACE_MAGIC_1) {
+		return EQUITRACE_PARSE_BAD_MAGIC;
+	}
+
+	if (frame[2] != EQUITRACE_VERSION) {
+		return EQUITRACE_PARSE_BAD_VERSION;
+	}
+
+	uint8_t type = frame[3];
+	uint8_t payload_len = frame[6];
+
+	if (type != EQUITRACE_HEARTBEAT &&
+			type != EQUITRACE_E_STOP) {
+		return EQUITRACE_PARSE_BAD_TYPE;
+	}
+
+	if (payload_len != sizeof(equitrace_lora_payload_t)) {
+		return EQUITRACE_PARSE_BAD_PAYLOAD_LEN;
+	}
+
+	uint16_t expected_len =
+			EQUITRACE_HEADER_LENGTH + payload_len + EQUITRACE_CRC_LENGTH;
+
+	if (frame_len != expected_len) {
+		return EQUITRACE_PARSE_BAD_FRAME_LEN;
+	}
+
+	uint16_t crc_rx =
+			(uint16_t)frame[frame_len - 2] |
+			((uint16_t)frame[frame_len - 1] << 8);
+
+	uint16_t crc_calc = crc16_ccitt(frame, frame_len - 2);
+
+	if (crc_rx != crc_calc) {
+		return EQUITRACE_PARSE_BAD_CRC;
+	}
+
+	*type_out = type;
+	memcpy(cmd, &frame[EQUITRACE_HEADER_LENGTH], sizeof(equitrace_lora_payload_t));
+
+	return EQUITRACE_PARSE_OK;
+}
+
 uint8_t equitrace_try_parse_command_from_stream(uint8_t byte, equitrace_command_payload_t *cmd)
 {
 	// static because we only receive one byte per function call, but the function needs to remember
@@ -192,11 +248,21 @@ uint8_t equitrace_try_parse_command_from_stream(uint8_t byte, equitrace_command_
 			return 1;
 		}
 
-		// validate package
-		if (equitrace_unpack_command(rx_buf, frame_len, cmd) == 0) {
-			memmove(rx_buf, &rx_buf[frame_len], rx_len - frame_len);
-			rx_len = (uint16_t)(rx_len - frame_len);
-			return 0;
+		// check for the type;
+		if(rx_buf[3] == EQUITRACE_HEARTBEAT){
+			if(equitrace_unpack_command(rx_buf, frame_len, cmd) == 0){
+				memmove(rx_buf, &rx_buf[frame_len], rx_len - frame_len);
+				rx_len = (uint16_t)(rx_len - frame_len);
+				return 0;
+			}
+
+		}else{
+			// validate package
+			if (equitrace_unpack_command(rx_buf, frame_len, cmd) == 0) {
+				memmove(rx_buf, &rx_buf[frame_len], rx_len - frame_len);
+				rx_len = (uint16_t)(rx_len - frame_len);
+				return 0;
+			}
 		}
 
 		// remove any kaputte frames;

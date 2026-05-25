@@ -342,7 +342,7 @@ sx127x_status_t sx127x_radio_receive_continuous(sx127x_hw_t *hw, uint32_t timeou
 
         if (irq != 0x00)
         {
-            LOG_HR("RX_IRQ=0x%02X", irq);
+            //LOG_HR("RX_IRQ=0x%02X", irq);
         }
 
         // CRC error
@@ -355,7 +355,7 @@ sx127x_status_t sx127x_radio_receive_continuous(sx127x_hw_t *hw, uint32_t timeou
         // RxDone
         if (irq & 0x40)
         {
-            LOG_HR("RX done IRQ");
+            //LOG_HR("RX done IRQ");
 
             uint8_t nb = 0;
             uint8_t fifo_ptr = 0;
@@ -385,8 +385,8 @@ sx127x_status_t sx127x_radio_receive_continuous(sx127x_hw_t *hw, uint32_t timeou
             sx127x_reg_read(hw, REG_FIFO_ADDR_PTR, &ptr);
             sx127x_reg_read(hw, REG_PAYLOAD_LENGTH, &pl);
 
-            LOG_HR("RX state: IRQ=0x%02X RX_NB=%u RX_CUR=0x%02X FIFO_PTR=0x%02X PAYLOAD_LEN=0x%02X",
-                   irq_after, nb, cur, ptr, pl);
+            //LOG_HR("RX state: IRQ=0x%02X RX_NB=%u RX_CUR=0x%02X FIFO_PTR=0x%02X PAYLOAD_LEN=0x%02X",
+            //       irq_after, nb, cur, ptr, pl);
 
             // clear RxDone + ValidHeader + CRC error if present
             sx127x_reg_write(hw, REG_IRQ_FLAGS, 0x70);
