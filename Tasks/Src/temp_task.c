@@ -4,6 +4,7 @@
 #include "main.h"
 #include "tmp116naidrv.h"
 #include <stdint.h>
+#include "debug_log_cfg.h"
 
 // extern variables
 /*TODO: For all tasks: This extern approach is simplistic and easily testable but not really pretty
@@ -148,14 +149,17 @@ void temp_task_run(void *arg) {
 			payload.id = tmp_addr[i];
 			payload.temperature = temp[i];
 
+#if DEBUG_LOG_USE_UART_QUEUE
 			// TODO: Same as INA -> what do to with the queue;
 			if (osMessageQueuePut(temp_queue, &payload, 0U, 100) != osOK) {
 				LOG_ERR("source=%s;reason=%s;addr=0x%02X", TEMP_TASK_NAME,
 						"Failed to insert queue!", tmp_addr[i]);
 				continue;
 			}
+#elif DEBUG_LOG_USE_UART_DMA
+			LOG_TASK("%s, %d, %f", TEMP_TASK_NAME, payload.id, payload.temperature);
+#endif
 		};
-
 		// TODO: Scheduling
 		osDelay(1000); // wait for 100ms
 	};

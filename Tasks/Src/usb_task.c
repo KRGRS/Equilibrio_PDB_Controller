@@ -62,13 +62,11 @@ void usb_task_run(void *argument) {
 
 	LOG_TASK("init_ok;name=%s", USB_TASK_NAME);
 
-	usb_queue_obj_t payload;
-
 	while (1) {
 		uint8_t did_work = 0;
 
-		// TX
-		for (uint32_t i = 0; i < USB_TX_BURST_LIMIT; i++) {
+		// TX DEPRECATED we will use DMA and UART directly; since too much packets were dropped;
+		/*for (uint32_t i = 0; i < USB_TX_BURST_LIMIT; i++) {
 			if (osMessageQueueGet(usb_tx_queue, (void *)&payload, NULL, 0) != osOK) {
 				break;
 			}
@@ -83,7 +81,7 @@ void usb_task_run(void *argument) {
 					break;
 				}
 			}
-		}
+		}*/
 
 		// RX
 		uint8_t chr;

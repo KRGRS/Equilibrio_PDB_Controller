@@ -6,6 +6,7 @@
 #include "stm32f4xx_hal_i2c.h"
 #include "utils.h"
 #include <stdint.h>
+#include "debug_log_cfg.h"
 
 
 #define INA745_CURRENT_LSB_A      0.0012f     // 1.2 mA
@@ -220,12 +221,17 @@ void ina745birelr_task(void *arg) {
 			// put into queue;
 			// TODO: Not in this task; messages only get pushed into the queue but nothing further
 			// happens with them we need to think of some way for publishing it.
+#if DEBUG_LOG_USE_UART_QUEUE
 			if (osMessageQueuePut(ina_queue, &payload, 0U, 100) != osOK) {
 				//LOG_ERR("source=%s;reason=%s;addr=0x%02X", INA_TASK_NAME,
 				//		"Failed to put something into the queue!", tmp_addr[i]);
 				continue;
 			};
+#elif DEBUG_LOG_USE_UART_DMA
+			LOG_TASK("%s, %d, %f, %f, %f", INA_TASK_NAME, payload.id, payload.busvoltage, payload.current, payload.power);
+#endif
 		}
+
 
 		// TODO Check: validate periodicity etc. pls aluege aber söt glaubs ok so si
 		static uint32_t last_tick = 0;

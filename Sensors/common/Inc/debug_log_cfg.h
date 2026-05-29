@@ -30,7 +30,8 @@
 // Backend selection (only one should be enabled at a time)
 #define DEBUG_LOG_USE_USB_CDC 0
 #define DEBUG_LOG_USE_SWO     0
-#define DEBUG_LOG_USE_UART 	  1
+#define DEBUG_LOG_USE_UART_QUEUE 	  0
+#define DEBUG_LOG_USE_UART_DMA 1
 
 // buffer size 
 #define DEBUG_LOG_BUFFER_SIZE 128
