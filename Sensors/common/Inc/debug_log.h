@@ -16,6 +16,18 @@
 
 void debug_log_write(const equitrace_type_t level, const char *fmt, ...);
 
+#include <stdint.h>
+
+typedef struct {
+	uint32_t dma_dropped_logs;
+	uint32_t dma_failed_starts;
+	uint32_t dma_transmitted_frames;
+	uint32_t uart_error_count;
+	uint32_t dma_queue_high_water;
+} debug_log_stats_t;
+
+// Fill provided stats struct; returns 0 on success
+int debug_log_get_stats(debug_log_stats_t *out);
 #if DEBUG_LOG_LEVEL >= DEBUG_LOG_LEVEL_ERROR
 #define LOG_ERR(...) debug_log_write(EQUITRACE_ERROR, __VA_ARGS__)
 #else

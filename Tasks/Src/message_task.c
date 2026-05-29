@@ -44,7 +44,7 @@ void message_task_run(void *argument){
 	ina_queue_obj_t ina_payload;
 	temp_queue_obj_t temp_payload;
 
-	uint32_t seq;
+	uint8_t seq = 0;
 
 	while(1){
 

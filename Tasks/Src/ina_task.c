@@ -228,7 +228,18 @@ void ina745birelr_task(void *arg) {
 				continue;
 			};
 #elif DEBUG_LOG_USE_UART_DMA
-			LOG_TASK("%s, %d, %f, %f, %f", INA_TASK_NAME, payload.id, payload.busvoltage, payload.current, payload.power);
+			{
+				int32_t bus_mV = (int32_t)(payload.busvoltage * 1000.0f);
+				int32_t cur_mA = (int32_t)(payload.current * 1000.0f);
+				int32_t pwr_mW = (int32_t)(payload.power * 1000.0f);
+
+				LOG_TASK("%s,id=%02X,bv=%ld,cu=%ld,pw=%ld",
+						 INA_TASK_NAME,
+						 payload.id,
+						 (long)bus_mV,
+						 (long)cur_mA,
+						 (long)pwr_mW);
+			}
 #endif
 		}
 

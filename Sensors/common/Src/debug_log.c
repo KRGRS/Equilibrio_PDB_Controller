@@ -6,7 +6,7 @@
 #include <string.h>
 #include "main.h"
 
-#define DEBUG_DMA_QUEUE_LEN       8
+#define DEBUG_DMA_QUEUE_LEN       16
 #define DEBUG_DMA_FRAME_SIZE      256
 #define DEBUG_LOG_MAX_PAYLOAD     200
 
@@ -32,6 +32,9 @@ static volatile uint8_t dma_busy = 0;
 
 static volatile uint32_t dma_dropped_logs = 0;
 static volatile uint32_t dma_failed_starts = 0;
+static volatile uint32_t dma_transmitted_frames = 0;
+static volatile uint32_t uart_error_count = 0;
+static volatile uint32_t dma_queue_high_water = 0;
 
 static volatile uint8_t log_seq = 0;
 
@@ -105,6 +108,14 @@ static void debug_uart_dma_enqueue(const uint8_t *data, uint16_t len)
 
 	dma_head = next_head;
 
+	/* Update high-water mark */
+	uint8_t head = dma_head;
+	uint8_t tail = dma_tail;
+	uint8_t occupancy = (uint8_t)((head + DEBUG_DMA_QUEUE_LEN - tail) % DEBUG_DMA_QUEUE_LEN);
+	if ((uint32_t)occupancy > dma_queue_high_water) {
+		dma_queue_high_water = occupancy;
+	}
+
 	debug_uart_dma_kick_locked();
 
 	debug_restore_irq(primask);
@@ -128,6 +139,7 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
 	if (dma_busy) {
 		dma_tail = (uint8_t)((dma_tail + 1U) % DEBUG_DMA_QUEUE_LEN);
 		dma_busy = 0;
+		dma_transmitted_frames++;
 	}
 
 	debug_uart_dma_kick_locked();
@@ -145,6 +157,13 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 	uint32_t primask = __get_PRIMASK();
 	__disable_irq();
 
+	// Increment UART error counter
+	uart_error_count++;
+
+	// Try to stop any active DMA transfer to recover hardware state
+	HAL_StatusTypeDef stop_status = HAL_UART_DMAStop(huart);
+	(void)stop_status;
+
 	// Drop the currently active frame and recover the logger.
 	if (dma_busy) {
 		dma_tail = (uint8_t)((dma_tail + 1U) % DEBUG_DMA_QUEUE_LEN);
@@ -152,6 +171,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 		dma_failed_starts++;
 	}
 
+	/* Try to kick next transfer */
 	debug_uart_dma_kick_locked();
 
 	debug_restore_irq(primask);
@@ -261,3 +281,23 @@ void debug_log_write(const equitrace_type_t level, const char *fmt, ...)
 }
 
 #endif /* DEBUG_LOG_ENABLE */
+
+int debug_log_get_stats(debug_log_stats_t *out)
+{
+	if (out == NULL) {
+		return -1;
+	}
+
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
+
+	out->dma_dropped_logs = dma_dropped_logs;
+	out->dma_failed_starts = dma_failed_starts;
+	out->dma_transmitted_frames = dma_transmitted_frames;
+	out->uart_error_count = uart_error_count;
+	out->dma_queue_high_water = dma_queue_high_water;
+
+	debug_restore_irq(primask);
+
+	return 0;
+}

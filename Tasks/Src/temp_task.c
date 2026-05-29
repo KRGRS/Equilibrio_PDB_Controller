@@ -161,6 +161,6 @@ void temp_task_run(void *arg) {
 #endif
 		};
 		// TODO: Scheduling
-		osDelay(1000); // wait for 100ms
+		osDelay(1000); // wait for 1000ms
 	};
 };
