@@ -46,12 +46,14 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 file(GLOB_RECURSE USER_SOURCES
     Sensors/**/*.c
     Tasks/**/*.c
+    Middlewares/Third_Party/Tonbandgeraet/tband/**/*.c
 )
 
 # seach for all the h-files in the task and sensor folders
 file(GLOB_RECURSE USER_HEADERS
     Sensors/**/*.h 
     Tasks/**/*.h 
+    Middlewares/Third_Party/Tonbandgeraet/tband/**/*.h
 )
 
 # make h-files list to a list of folders that the include path works 

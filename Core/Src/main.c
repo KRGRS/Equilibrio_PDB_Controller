@@ -54,6 +54,8 @@ I2C_HandleTypeDef hi2c2;
 
 SPI_HandleTypeDef hspi2;
 
+TIM_HandleTypeDef htim2;
+
 UART_HandleTypeDef huart2;
 DMA_HandleTypeDef hdma_usart2_tx;
 
@@ -77,6 +79,8 @@ osMessageQueueId_t usb_tx_queue;
 
 // system flags
 osEventFlagsId_t system_event_flags;
+
+volatile bool snapshot_full;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -87,6 +91,7 @@ static void MX_I2C1_Init(void);
 static void MX_I2C2_Init(void);
 static void MX_SPI2_Init(void);
 static void MX_USART2_UART_Init(void);
+static void MX_TIM2_Init(void);
 void StartDefaultTask(void *argument);
 
 /* USER CODE BEGIN PFP */
@@ -135,6 +140,7 @@ int main(void)
   MX_I2C2_Init();
   MX_SPI2_Init();
   MX_USART2_UART_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -190,7 +196,7 @@ int main(void)
 	// TODO: Validate all scheduling periods and priorities from the TASK
 	// TODO: Configure RTOS (time-splitting, priorityInversion, etc. pp. (but in the RTSO config))
 
-	/*osThreadAttr_t usb_task_attr = {.name = USB_TASK_NAME,
+	osThreadAttr_t usb_task_attr = {.name = USB_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
@@ -202,37 +208,37 @@ int main(void)
 	osThreadId_t usb_task_handle = osThreadNew(usb_task_run, NULL, &usb_task_attr);
 	if (usb_task_handle == NULL) {
 		Error_Handler();
-	}*/
+	}
 
-	/*osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
+	osThreadAttr_t temp_task_attr = {.name = TEMP_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
 			.stack_mem = 0,
 			.stack_size = STACK_SIZE_MEDIUM,
 			.priority = osPriorityLow,
-			.tz_module = 0};*/
+			.tz_module = 0};
 
-	/*osThreadId_t temp_task_handle =
+	osThreadId_t temp_task_handle =
 			osThreadNew(temp_task_run, (void *)temp_sensor_addr, &temp_task_attr);
 	if (temp_task_handle == NULL) {
 		Error_Handler();
-	}*/
+	}
 
-	/*osThreadAttr_t ina_task_attr = {.name = INA_TASK_NAME,
+	osThreadAttr_t ina_task_attr = {.name = INA_TASK_NAME,
                                     .attr_bits = osThreadDetached,
                                     .cb_mem = NULL,
                                     .cb_size = 0,
                                     .stack_mem = 0,
                                     .stack_size = STACK_SIZE_MEDIUM,
                                     .priority = osPriorityBelowNormal,
-                                    .tz_module = 0};*/
+                                    .tz_module = 0};
 
-    /*osThreadId_t ina_task_handle =
+    osThreadId_t ina_task_handle =
         osThreadNew(ina745birelr_task, (void *)ina_sensor_addr, &ina_task_attr);
     if (ina_task_handle == NULL) {
         Error_Handler();
-    }*/
+    }
 
     /*osThreadAttr_t lora_task_attr = {.name = LORA_TASK_NAME,
                                      .attr_bits = osThreadDetached,
@@ -248,19 +254,19 @@ int main(void)
         Error_Handler();
     }*/
 
-	/*osThreadAttr_t message_task_attr = {.name = MESSAGE_TASK_NAME,
+	osThreadAttr_t message_task_attr = {.name = MESSAGE_TASK_NAME,
 			.attr_bits = osThreadDetached,
 			.cb_mem = NULL,
 			.cb_size = 0,
 			.stack_mem = 0,
 			.stack_size = STACK_SIZE_MEDIUM,
 			.priority = osPriorityNormal,
-			.tz_module = 0};*/
+			.tz_module = 0};
 
-	/*osThreadId_t message_task_handle = osThreadNew(message_task_run, NULL, &message_task_attr);
+	osThreadId_t message_task_handle = osThreadNew(message_task_run, NULL, &message_task_attr);
 	if (message_task_handle == NULL) {
 		Error_Handler();
-	}*/
+	}
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -430,6 +436,51 @@ static void MX_SPI2_Init(void)
   /* USER CODE BEGIN SPI2_Init 2 */
 
   /* USER CODE END SPI2_Init 2 */
+
+}
+
+/**
+  * @brief TIM2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 15;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 4294967295;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
 
 }
 
@@ -605,6 +656,19 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 		//LOG_ERR("source=%s,reason=%s", "MAIN", "TMP_ALERT_PIN");
 	};
 };  
+
+void configureTimerForRunTimeStats(void){
+	__HAL_TIM_SET_COUNTER(&htim2, 0);
+	HAL_TIM_Base_Start(&htim2);
+}
+
+unsigned long getRunTimeCounterValue(void){
+	return __HAL_TIM_GET_COUNTER(&htim2);
+}
+
+uint64_t platform_ts(void){
+	return (uint64_t) __HAL_TIM_GET_COUNTER(&htim2);
+}
 /* USER CODE END 4 */
 
 /* USER CODE BEGIN Header_StartDefaultTask */
@@ -617,10 +681,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-	//LOG_TASK("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
+	LOG_TASK("boot;fw=%s;board=%s", EQUILIBRIO_PDB_FW, EQUILIBRIO_PDB_NAME);
 
-	//LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
-	//LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
+	LOG_TASK("started;name=%s", DEFAULT_TASK_NAME);
+	LOG_TASK("init_ok;name=%s", DEFAULT_TASK_NAME);
 
 	// TODO: Some changes needed here!
 	HAL_GPIO_WritePin(WL_E_STOP_GPIO_Port, WL_E_STOP_Pin, GPIO_PIN_SET);
@@ -640,6 +704,10 @@ void StartDefaultTask(void *argument)
 		osDelay(1000);
 		HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
 		osDelay(1000);
+
+		if(snapshot_full){
+			// here would come transmit logic;
+		}
 	}
 
 	//uint32_t wait_flag;

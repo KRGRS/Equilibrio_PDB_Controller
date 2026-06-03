@@ -259,7 +259,7 @@ void ina745birelr_task(void *arg) {
 		}
 		last_tick = current_tick;
 
-		osDelay(100); // wait 100ms
+		osDelay(1000); // wait 100ms
 	};
 
 	return;
