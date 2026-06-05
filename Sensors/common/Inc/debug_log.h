@@ -15,6 +15,10 @@
 #include "equitrace.h"
 
 void debug_log_write(const equitrace_type_t level, const char *fmt, ...);
+int debug_log_send_tband_snapshot(const uint8_t *data, size_t len, uint8_t session_id);
+
+/* Suspend normal log output when true */
+extern volatile int debug_log_suspended;
 
 #include <stdint.h>
 

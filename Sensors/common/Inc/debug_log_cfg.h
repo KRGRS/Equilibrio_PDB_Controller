@@ -40,6 +40,19 @@
 #define DEBUG_LOG_USE_TIMESTAMP 0
 #define DEBUG_LOG_USE_FILELINE 0
 
+/* Tonbandgeraet (tband) integration flags */
+#ifndef EQUI_TRACE_ENABLE_TBAND
+#define EQUI_TRACE_ENABLE_TBAND 1
+#endif
+
+#ifndef EQUI_TRACE_TBAND_SNAPSHOT_EXPORT
+#define EQUI_TRACE_TBAND_SNAPSHOT_EXPORT 1
+#endif
+
+#ifndef EQUI_TRACE_TBAND_DISABLE_NORMAL_LOGS_DURING_EXPORT
+#define EQUI_TRACE_TBAND_DISABLE_NORMAL_LOGS_DURING_EXPORT 1
+#endif
+
 #else
 // If logging disabled
 

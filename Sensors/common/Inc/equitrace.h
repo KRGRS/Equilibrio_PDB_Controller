@@ -75,6 +75,9 @@ typedef enum {
 	// some last special cases
 	EQUITRACE_HUMAN_READABLE = 0xEF,
 	EQUITRACE_E_STOP = 0xFF
+	,
+	// Tonbandgeraet snapshot chunk
+	EQUITRACE_TBAND_CHUNK = 0x40,
 } equitrace_type_t;
 
 typedef enum {

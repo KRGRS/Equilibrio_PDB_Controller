@@ -37,6 +37,8 @@ static volatile uint32_t uart_error_count = 0;
 static volatile uint32_t dma_queue_high_water = 0;
 
 static volatile uint8_t log_seq = 0;
+/* Runtime suspend flag for normal logging; when non-zero normal logs are dropped. */
+volatile int debug_log_suspended = 0;
 
 /*
  * Restore global IRQ enable state to what it was before __disable_irq().
@@ -86,7 +88,7 @@ static void debug_uart_dma_kick_locked(void)
  * This function copies the frame into persistent memory.
  * This is essential because DMA must not use a stack buffer.
  */
-static void debug_uart_dma_enqueue(const uint8_t *data, uint16_t len)
+void debug_uart_dma_enqueue(const uint8_t *data, uint16_t len)
 {
 	if (data == NULL || len == 0U || len > DEBUG_DMA_FRAME_SIZE) {
 		return;
@@ -184,6 +186,11 @@ void debug_log_write(const equitrace_type_t level, const char *fmt, ...)
 		return;
 	}
 
+	extern volatile int debug_log_suspended;
+	if (debug_log_suspended) {
+		return;
+	}
+
 	if (fmt == NULL) {
 		return;
 	}
@@ -278,6 +285,43 @@ void debug_log_write(const equitrace_type_t level, const char *fmt, ...)
 #else
 	 // No transport enabled: drop the log.
 #endif
+}
+
+/* Split a large binary payload into multiple equitrace frames and enqueue them
+ * for DMA transmission. Returns 0 on success, -1 on failure. */
+int debug_log_send_tband_snapshot(const uint8_t *data, size_t len, uint8_t session_id)
+{
+	if (data == NULL || len == 0U) {
+		return -1;
+	}
+
+	size_t remaining = len;
+	const uint8_t *ptr = data;
+	uint8_t seq = 0;
+
+	while (remaining > 0U) {
+		uint8_t chunk = (uint8_t)((remaining > MAX_PAYLOAD_LENGTH) ? MAX_PAYLOAD_LENGTH : remaining);
+		uint8_t temp_frame[DEBUG_DMA_FRAME_SIZE];
+		uint16_t frame_len = equitrace_pack(
+				temp_frame,
+				(uint8_t)EQUITRACE_TBAND_CHUNK,
+				session_id,
+				seq++,
+				ptr,
+				chunk
+		);
+
+		if (frame_len == 0U) {
+			return -1;
+		}
+
+		debug_uart_dma_enqueue(temp_frame, frame_len);
+
+		ptr += chunk;
+		remaining -= chunk;
+	}
+
+	return 0;
 }
 
 #endif /* DEBUG_LOG_ENABLE */

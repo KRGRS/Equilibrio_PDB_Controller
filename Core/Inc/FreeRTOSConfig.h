@@ -122,6 +122,9 @@ to exclude the API function. */
 #define INCLUDE_xTaskGetCurrentTaskHandle    1
 #define INCLUDE_eTaskGetState                1
 
+/* Required by Tonbandgeraet FreeRTOS integration */
+#define INCLUDE_xTaskGetIdleTaskHandle       1
+
 /*
  * The CMSIS-RTOS V2 FreeRTOS wrapper is dependent on the heap implementation used
  * by the application thus the correct define need to be enabled below
@@ -176,8 +179,12 @@ standard names. */
 
 /* USER CODE BEGIN Defines */
 /* Section where parameter definitions can be added (for instance, to override default ones in FreeRTOS.h) */
+/* Include only the Tonbandgeraet config here to avoid pulling in the full tband
+  API which may include FreeRTOS headers and cause circular includes. */
 #ifndef __ASSEMBLER__
-#include "tband.h"
+/* Include tband config via repository-relative path so FreeRTOS sources
+  (which don't add the tband include directory) can still find the file. */
+#include "../../Middlewares/Third_Party/Tonbandgeraet/tband/inc/tband.h"
 #endif
 /* USER CODE END Defines */
 

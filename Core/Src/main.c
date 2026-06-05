@@ -23,6 +23,10 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "debug_log.h"
+#if EQUI_TRACE_ENABLE_TBAND
+#include "tband.h"
+#include "tband_port.h"
+#endif
 #include "ina_task.h"
 #include "lora_task.h"
 #include "message_task.h"
@@ -278,6 +282,7 @@ int main(void)
 
   /* Start scheduler */
   osKernelStart();
+  tband_freertos_scheduler_started();
 
   /* We should never get here as control is now taken by the scheduler */
 
@@ -698,6 +703,61 @@ void StartDefaultTask(void *argument)
 	HAL_GPIO_WritePin(EN_POWER_GPIO_Port, EN_POWER_Pin, GPIO_PIN_SET);
 
 	osDelay(1000);
+
+#if EQUI_TRACE_ENABLE_TBAND && EQUI_TRACE_TBAND_SNAPSHOT_EXPORT
+
+  /* Trigger a single tband snapshot and export it over EquiTrace frames.
+   * This runs once at boot in the default task. It suspends normal logs
+   * during export to avoid interleaving.
+   */
+  LOG_TASK("tband: prepare snapshot export");
+
+  /* Collect metadata names */
+  tband_gather_system_metadata();
+
+#if 1
+  if (tband_trigger_snapshot() == 0) {
+    /* optionally suspend normal logging */
+    extern volatile int debug_log_suspended;
+    if (EQUI_TRACE_TBAND_DISABLE_NORMAL_LOGS_DURING_EXPORT) {
+      debug_log_suspended = 1;
+    }
+
+    /* Record for 10 seconds then stop */
+    osDelay(10000);
+    (void)tband_stop_snapshot();
+
+    /* wait until all cores have finished writing their last events */
+    while (!tband_tracing_finished()) {
+      osDelay(10);
+    }
+
+    /* transmit metadata (if enabled) and snapshot per core */
+    for (unsigned int core = 0; core < tband_portNUMBER_OF_CORES; core++) {
+#if (tband_configUSE_METADATA_BUF == 1)
+      size_t meta_len = tband_get_metadata_buf_amnt(core);
+      if (meta_len > 0) {
+        const volatile uint8_t *meta = tband_get_metadata_buf(core);
+        (void)debug_log_send_tband_snapshot((const uint8_t *)meta, meta_len, (uint8_t)core);
+      }
+#endif
+      size_t snap_len = tband_get_core_snapshot_buf_amnt(core);
+      if (snap_len > 0) {
+        const volatile uint8_t *snap = tband_get_core_snapshot_buf(core);
+        (void)debug_log_send_tband_snapshot((const uint8_t *)snap, snap_len, (uint8_t)core);
+      }
+    }
+
+    /* re-enable logs */
+    debug_log_suspended = 0;
+    LOG_TASK("tband: snapshot export scheduled");
+  } else {
+    LOG_TASK("tband: snapshot trigger failed or already active");
+  }
+
+#endif /* snapshot wrapper */
+
+#endif
 
 	while(1){
 		HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
